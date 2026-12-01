@@ -177,7 +177,6 @@ public class SidebarService extends Service {
     private String buildingTab;
     private boolean dockFocusable;
 
-    private static final String TAB_QUICKNOTE = "quicknote";
     private static final String TAB_NOTES = "notes";
     private static final String TAB_NOTEDETAIL = "notedetail";
     private static final String TAB_VOLUME = "volume";
@@ -192,16 +191,10 @@ public class SidebarService extends Service {
     private static final String TAB_SECURE = "secure";
     private static final String TAB_BATTERY = "battery";
     private static final String TAB_REFIMAGE = "refimage";
-    private static final String TAB_PEEKER = "peeker";
     private static final String TAB_STICKY = "sticky";
-    private static final String TAB_REMINDER = "reminder";
-    private static final String TAB_FARM = "farm";
-    private static final String TAB_DMG = "dmgcalc";
-    private static final String TAB_BPM = "bpm";
 
     /** Tab key -> the menu button that toggles it. */
     private static String tabButtonId(String key) {
-        if (TAB_QUICKNOTE.equals(key)) return "#quicknote";
         if (TAB_NOTES.equals(key)) return "#notes";
         if (TAB_VOLUME.equals(key)) return "#volume";
         if (TAB_SHOT.equals(key)) return "#shot";
@@ -214,12 +207,7 @@ public class SidebarService extends Service {
         if (TAB_SECURE.equals(key)) return "#secure";
         if (TAB_BATTERY.equals(key)) return "#battery";
         if (TAB_REFIMAGE.equals(key)) return "#refimage";
-        if (TAB_PEEKER.equals(key)) return "#peeker";
         if (TAB_STICKY.equals(key)) return "#sticky";
-        if (TAB_REMINDER.equals(key)) return "#toasttimer";
-        if (TAB_FARM.equals(key)) return "#farm";
-        if (TAB_DMG.equals(key)) return "#dmgcalc";
-        if (TAB_BPM.equals(key)) return "#bpm";
         return null;
     }
 
@@ -267,14 +255,7 @@ public class SidebarService extends Service {
         Side.ensureCaptureTools(this);
         Side.ensureVolume(this);
         Side.ensureHud(this);
-        Side.ensureToolkit(this);
-        Side.ensureToolkit8(this);
-        Side.ensureToolkit9(this);
-        Side.ensureToolkit92(this);
-        Side.ensureToolkit101(this);
-        Side.ensureToolkit110(this);
-        Side.ensureToolkit120(this);
-        Side.ensureToolkit120b(this);
+        Side.ensureTrim140(this);
         keepAwake = Side.caffeineOn(this);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         lastConfigW = getResources().getDisplayMetrics().widthPixels;
@@ -379,7 +360,6 @@ public class SidebarService extends Service {
         if (Side.hudOn(this)) addHud(false);
         if (Crosshair.enabled(this)) addCrosshair(false);
         restartTimerTick();
-        restartReminderTick();
         if (autoRunning) {
             showAutoDot();
             handler.removeCallbacks(autoClickTick);
@@ -394,8 +374,6 @@ public class SidebarService extends Service {
         stopAuto(false);
         saveStickyText();
         removeStickyWindow();
-        handler.removeCallbacks(reminderTick);
-        Peeker.listener = null;
         unregisterBatteryMonitor();
         removeAutoPicker(autoPickRoot);
         removeReferenceWindow();
@@ -513,7 +491,6 @@ public class SidebarService extends Service {
         // wipe() above also cleared the timer heartbeat; countdowns must keep
         // running while a capture, ruler or black-screen overlay is open.
         restartTimerTick();
-        restartReminderTick();
     }
 
     /** Puts the handle back and re-opens the dock after a full-screen capture. */
@@ -534,7 +511,6 @@ public class SidebarService extends Service {
         applyKeepAwake(keepAwake);
         scheduleTuck();
         restartTimerTick();
-        restartReminderTick();
     }
 
     // ------------------------------------------------------------ notification
@@ -878,7 +854,7 @@ public class SidebarService extends Service {
         root.setOnKeyListener(new View.OnKeyListener() {
             public boolean onKey(View v, int code, KeyEvent ev) {
                 if (code == KeyEvent.KEYCODE_BACK && ev.getAction() == KeyEvent.ACTION_UP) {
-                    if (tabViews.containsKey(TAB_QUICKNOTE)) closeTab(TAB_QUICKNOTE);
+                    if (tabViews.containsKey(TAB_NOTES)) closeTab(TAB_NOTES);
                     else closePanel();
                     return true;
                 }
@@ -1184,25 +1160,13 @@ public class SidebarService extends Service {
         tabViews.clear();
         menuButtons.clear();
         buildingTab = null;
-        Peeker.listener = null;
-        peekerList = null;
-        peekerStatus = null;
         stickyStatusView = null;
         stickyPinButton = null;
         stickyClickButton = null;
-        reminderStatusView = null;
-        reminderStartButton = null;
-        reminderInput = null;
-        reminderMinValue = null;
-        reminderSecValue = null;
         for (int i = 0; i < FARM_SLOTS; i++) {
             farmValues[i] = null;
             farmNames[i] = null;
         }
-        bpmValue = null;
-        bpmMs = null;
-        bpmStatus = null;
-        bpmTargetValue = null;
         setHandleOpen(false);
         scheduleTuck();
     }
@@ -1217,7 +1181,6 @@ public class SidebarService extends Service {
         }
         if (TAB_NOTES.equals(key)) openNotes();
         else if (TAB_VOLUME.equals(key)) openVolume();
-        else if (TAB_QUICKNOTE.equals(key)) openQuickNote();
         else if (TAB_SHOT.equals(key)) openShot();
         else if (TAB_EDITOR.equals(key)) showEditor();
         else if (TAB_TALLY.equals(key)) openTally();
@@ -1229,12 +1192,7 @@ public class SidebarService extends Service {
         else if (TAB_SECURE.equals(key)) openSecure();
         else if (TAB_BATTERY.equals(key)) openBattery();
         else if (TAB_REFIMAGE.equals(key)) openRefImage();
-        else if (TAB_PEEKER.equals(key)) openPeeker();
         else if (TAB_STICKY.equals(key)) openSticky();
-        else if (TAB_REMINDER.equals(key)) openReminder();
-        else if (TAB_FARM.equals(key)) openFarm();
-        else if (TAB_DMG.equals(key)) openDmgCalc();
-        else if (TAB_BPM.equals(key)) openBpm();
         else if (TAB_NOTEDETAIL.equals(key)) openNotes();
     }
 
@@ -1280,7 +1238,7 @@ public class SidebarService extends Service {
         final View card = tabViews.remove(key);
         if (card == null) return;
 
-        if (TAB_QUICKNOTE.equals(key)) {
+        if (TAB_NOTES.equals(key)) {
             try {
                 InputMethodManager imm = (InputMethodManager)
                         getSystemService(INPUT_METHOD_SERVICE);
@@ -1349,34 +1307,10 @@ public class SidebarService extends Service {
             bumpAutoHide();
         }
         paintTabButton(key, false);
-        if (TAB_PEEKER.equals(key)) {
-            Peeker.listener = null;
-            peekerList = null;
-            peekerStatus = null;
-        }
         if (TAB_STICKY.equals(key)) {
             stickyStatusView = null;
             stickyPinButton = null;
             stickyClickButton = null;
-        }
-        if (TAB_BPM.equals(key)) {
-            bpmValue = null;
-            bpmMs = null;
-            bpmStatus = null;
-            bpmTargetValue = null;
-        }
-        if (TAB_FARM.equals(key)) {
-            for (int i = 0; i < FARM_SLOTS; i++) {
-                farmValues[i] = null;
-                farmNames[i] = null;
-            }
-        }
-        if (TAB_REMINDER.equals(key)) {
-            reminderStatusView = null;
-            reminderStartButton = null;
-            reminderInput = null;
-            reminderMinValue = null;
-            reminderSecValue = null;
         }
         if (TAB_EDITOR.equals(key)) rebuildDockMenu();
         setDockFocusable(needsKeyboard());
@@ -1384,13 +1318,12 @@ public class SidebarService extends Service {
 
     /** True while a tab with a text field is open, so the IME can show. */
     private boolean needsKeyboard() {
-        return tabViews.containsKey(TAB_QUICKNOTE)
+        return tabViews.containsKey(TAB_NOTES)
                 || tabViews.containsKey(TAB_CLIP)
                 || tabViews.containsKey(TAB_QR)
                 || tabViews.containsKey(TAB_SECURE)
-                || tabViews.containsKey(TAB_FARM)
-                || tabViews.containsKey(TAB_DMG)
-                || tabViews.containsKey(TAB_REMINDER);
+                || tabViews.containsKey(TAB_TIMERS)
+                || tabViews.containsKey(TAB_TALLY);
     }
 
     /** Warm accent frame on menu buttons whose tab is open. */
@@ -1851,9 +1784,6 @@ public class SidebarService extends Service {
 
         final int iconRes;
         switch (id) {
-            case "#quicknote":
-                iconRes = R.drawable.ic_edit;
-                break;
             case "#notes":
                 iconRes = R.drawable.ic_note;
                 break;
@@ -1872,15 +1802,6 @@ public class SidebarService extends Service {
             case "#hud":
                 iconRes = R.drawable.ic_stats;
                 break;
-            case "#power":
-                iconRes = R.drawable.ic_power;
-                break;
-            case "#notifications":
-                iconRes = R.drawable.ic_bell;
-                break;
-            case "#quicksettings":
-                iconRes = R.drawable.ic_quick;
-                break;
             case "#ringer":
                 iconRes = R.drawable.ic_ringer;
                 break;
@@ -1889,15 +1810,6 @@ public class SidebarService extends Service {
                 break;
             case "#lock":
                 iconRes = R.drawable.ic_lock;
-                break;
-            case "#back":
-                iconRes = R.drawable.ic_back;
-                break;
-            case "#home":
-                iconRes = R.drawable.ic_home;
-                break;
-            case "#recents":
-                iconRes = R.drawable.ic_recents;
                 break;
             case "#ruler":
                 iconRes = R.drawable.ic_ruler;
@@ -1944,29 +1856,8 @@ public class SidebarService extends Service {
             case "#side":
                 iconRes = R.drawable.ic_side;
                 break;
-            case "#peeker":
-                iconRes = R.drawable.ic_peeker;
-                break;
-            case "#data":
-                iconRes = R.drawable.ic_data;
-                break;
-            case "#hotspot":
-                iconRes = R.drawable.ic_hotspot;
-                break;
             case "#sticky":
                 iconRes = R.drawable.ic_sticky;
-                break;
-            case "#toasttimer":
-                iconRes = R.drawable.ic_toasttimer;
-                break;
-            case "#farm":
-                iconRes = R.drawable.ic_farm;
-                break;
-            case "#dmgcalc":
-                iconRes = R.drawable.ic_dmgcalc;
-                break;
-            case "#bpm":
-                iconRes = R.drawable.ic_bpm;
                 break;
             case "#menu":
                 iconRes = R.drawable.ic_settings;
@@ -2099,10 +1990,6 @@ public class SidebarService extends Service {
             return; // keep panel open for another toggle
         }
 
-        if ("#quicknote".equals(id)) {
-            toggleTab(TAB_QUICKNOTE);
-            return;
-        }
         if ("#notes".equals(id)) {
             toggleTab(TAB_NOTES);
             return;
@@ -2168,40 +2055,8 @@ public class SidebarService extends Service {
             switchSidebarSide();
             return;
         }
-        if ("#peeker".equals(id)) {
-            toggleTab(TAB_PEEKER);
-            return;
-        }
         if ("#sticky".equals(id)) {
             toggleTab(TAB_STICKY);
-            return;
-        }
-        if ("#toasttimer".equals(id)) {
-            toggleTab(TAB_REMINDER);
-            return;
-        }
-        if ("#farm".equals(id)) {
-            toggleTab(TAB_FARM);
-            return;
-        }
-        if ("#dmgcalc".equals(id)) {
-            toggleTab(TAB_DMG);
-            return;
-        }
-        if ("#bpm".equals(id)) {
-            toggleTab(TAB_BPM);
-            return;
-        }
-        if ("#data".equals(id)) {
-            closePanel(false);
-            openSystemSettings(new Intent(Settings.ACTION_DATA_ROAMING_SETTINGS),
-                    Settings.ACTION_WIRELESS_SETTINGS);
-            return;
-        }
-        if ("#hotspot".equals(id)) {
-            closePanel(false);
-            openSystemSettings(new Intent("android.settings.TETHER_SETTINGS"),
-                    Settings.ACTION_WIRELESS_SETTINGS);
             return;
         }
         if ("#ruler".equals(id)) {
@@ -2226,33 +2081,6 @@ public class SidebarService extends Service {
         }
         if ("#hud".equals(id)) {
             toggleHud();
-            return;
-        }
-        if ("#power".equals(id)) {
-            fireGlobal(android.accessibilityservice.AccessibilityService
-                    .GLOBAL_ACTION_POWER_DIALOG);
-            return;
-        }
-        if ("#notifications".equals(id)) {
-            fireGlobal(android.accessibilityservice.AccessibilityService
-                    .GLOBAL_ACTION_NOTIFICATIONS);
-            return;
-        }
-        if ("#quicksettings".equals(id)) {
-            fireGlobal(android.accessibilityservice.AccessibilityService
-                    .GLOBAL_ACTION_QUICK_SETTINGS);
-            return;
-        }
-        if ("#back".equals(id)) {
-            fireGlobal(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
-            return;
-        }
-        if ("#home".equals(id)) {
-            fireGlobal(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
-            return;
-        }
-        if ("#recents".equals(id)) {
-            fireGlobal(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS);
             return;
         }
         if ("#ringer".equals(id)) {
@@ -2298,102 +2126,6 @@ public class SidebarService extends Service {
 
     // ------------------------------------------------------------ quick note tab
 
-    private void openQuickNote() {
-        buildingTab = TAB_QUICKNOTE;
-        LinearLayout card = glassCard();
-        card.setPadding(dp(14), dp(12), dp(14), dp(10));
-        card.setFocusableInTouchMode(true);
-
-        card.addView(header("Ghi chú nhanh", false, null));
-
-        final EditText input = new EditText(this);
-        input.setBackground(Ui.framed(0x33000000, this, 12));
-        input.setTextColor(Ui.TEXT);
-        input.setHintTextColor(0xB3AAB3C4);
-        input.setHint("Viết gì đó...");
-        input.setTextSize(14);
-        input.setGravity(Gravity.TOP | Gravity.START);
-        input.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setMinLines(3);
-        input.setMaxLines(6);
-        input.setPadding(dp(10), dp(8), dp(10), dp(8));
-        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ip.topMargin = dp(10);
-        card.addView(input, ip);
-
-        LinearLayout buttons = Ui.row(this);
-        buttons.setGravity(Gravity.END);
-
-        TextView cancel = Ui.text(this, "Huỷ", 13, Ui.MUTED, false);
-        cancel.setPadding(dp(16), dp(12), dp(16), dp(12));
-        cancel.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                closeTab(TAB_QUICKNOTE);
-            }
-        });
-        buttons.addView(cancel);
-        Ui.press(cancel, 0.94f);
-
-        TextView save = Ui.text(this, "Lưu", 13, 0xFF0B1020, true);
-        save.setGravity(Gravity.CENTER);
-        save.setBackground(Ui.bg(Ui.ACCENT, this, 12));
-        save.setPadding(dp(22), dp(9), dp(22), dp(9));
-        save.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                String text = input.getText().toString();
-                if (TextUtils.isEmpty(text.trim())) {
-                    toast("Chưa có nội dung");
-                    return;
-                }
-                Notes.insert(SidebarService.this, text);
-                toast("Đã lưu ghi chú");
-                closeTab(TAB_QUICKNOTE);
-            }
-        });
-        buttons.addView(save);
-        Ui.press(save, 0.94f);
-
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.topMargin = dp(6);
-        card.addView(buttons, bp);
-
-        // Back key inside the focusable overlay closes the tab.
-        card.setOnKeyListener(new View.OnKeyListener() {
-            public boolean onKey(View v, int code, KeyEvent e) {
-                if (code == KeyEvent.KEYCODE_BACK && e.getAction() == KeyEvent.ACTION_UP) {
-                    closeTab(TAB_QUICKNOTE);
-                    return true;
-                }
-                return false;
-            }
-        });
-        input.setOnKeyListener(new View.OnKeyListener() {
-            public boolean onKey(View v, int code, KeyEvent e) {
-                if (code == KeyEvent.KEYCODE_BACK && e.getAction() == KeyEvent.ACTION_UP) {
-                    closeTab(TAB_QUICKNOTE);
-                    return true;
-                }
-                return false;
-            }
-        });
-
-        buildingTab = null;
-        addTab(TAB_QUICKNOTE, card);
-        setDockFocusable(true);
-        input.postDelayed(new Runnable() {
-            public void run() {
-                input.requestFocus();
-                InputMethodManager imm = (InputMethodManager)
-                        getSystemService(INPUT_METHOD_SERVICE);
-                if (imm != null) imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
-            }
-        }, 240);
-    }
-
     // ------------------------------------------------------------ notes tab (left)
 
     private int notesWidth() {
@@ -2413,6 +2145,46 @@ public class SidebarService extends Service {
         wrap.setPadding(dp(12), dp(10), dp(12), dp(10));
 
         wrap.addView(header("Ghi chú", false, null));
+
+        final EditText quick = new EditText(this);
+        quick.setBackground(Ui.framed(0x33000000, this, 12));
+        quick.setTextColor(Ui.TEXT);
+        quick.setHintTextColor(0xB3AAB3C4);
+        quick.setHint("Viết ghi chú mới...");
+        quick.setTextSize(13);
+        quick.setGravity(Gravity.TOP | Gravity.START);
+        quick.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        quick.setMinLines(2);
+        quick.setMaxLines(3);
+        quick.setPadding(dp(10), dp(8), dp(10), dp(8));
+
+        LinearLayout quickRow = Ui.row(this);
+        quickRow.addView(quick, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView quickSave = pill("Lưu", true);
+        quickSave.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                String text = quick.getText().toString();
+                if (TextUtils.isEmpty(text.trim())) {
+                    toast("Chưa có nội dung");
+                    return;
+                }
+                Notes.insert(SidebarService.this, text);
+                quick.setText("");
+                renderNotes();
+                toast("Đã lưu ghi chú");
+            }
+        });
+        LinearLayout.LayoutParams qslp = Ui.lp(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        qslp.leftMargin = dp(8);
+        quickRow.addView(quickSave, qslp);
+        LinearLayout.LayoutParams qrp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        qrp.topMargin = dp(8);
+        qrp.bottomMargin = dp(4);
+        wrap.addView(quickRow, qrp);
 
         TextView hint = Ui.text(this, "Chạm để xem · × để xoá", 11, Ui.MUTED, false);
         hint.setLayoutParams(Ui.lp());
@@ -4097,50 +3869,39 @@ public class SidebarService extends Service {
     private LinearLayout buildTallyPanel() {
         LinearLayout card = glassCard();
         card.setPadding(dp(14), dp(12), dp(14), dp(14));
-        card.addView(header("Bộ đếm & ngẫu nhiên", false, null));
+        card.addView(header("Bộ đếm", false, null));
 
-        final TextView count = Ui.text(this, String.valueOf(Side.tally(this)),
-                44, Ui.ACCENT, true);
-        count.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+        TextView hint = Ui.text(this,
+                "Đếm số ván, lượt quay, rương hay nguyên liệu trong một phiên. "
+                        + "Chạm tên để đổi nhãn; tên và số được lưu lại.",
+                11, Ui.MUTED, false);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cp.topMargin = dp(12);
-        card.addView(count, cp);
+        hp.topMargin = dp(2);
+        hp.bottomMargin = dp(8);
+        card.addView(hint, hp);
 
-        TextView unit = Ui.text(this, "lượt", 11, Ui.MUTED, false);
-        unit.setGravity(Gravity.CENTER);
-        card.addView(unit);
+        for (int i = 0; i < FARM_SLOTS; i++) {
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rp.topMargin = dp(i == 0 ? 0 : 8);
+            card.addView(farmRow(i), rp);
+        }
 
-        LinearLayout buttons = Ui.row(this);
-        buttons.setGravity(Gravity.CENTER);
-        TextView minus = pill("\u22121", false);
-        TextView reset = pill("Đặt lại", false);
-        TextView plus = pill("+1", true);
-        minus.setOnClickListener(new View.OnClickListener() {
+        TextView resetAll = pill("Đặt lại tất cả", false);
+        resetAll.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                Side.setTally(SidebarService.this, Side.tally(SidebarService.this) - 1);
-                refreshTally(count);
+                for (int i = 0; i < FARM_SLOTS; i++) {
+                    setFarmValue(i, 0);
+                    paintFarmValue(i);
+                }
+                toast("Đã đặt lại bộ đếm");
             }
         });
-        reset.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Side.setTally(SidebarService.this, 0);
-                refreshTally(count);
-            }
-        });
-        plus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Side.setTally(SidebarService.this, Side.tally(SidebarService.this) + 1);
-                refreshTally(count);
-            }
-        });
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.topMargin = dp(12);
-        buttons.addView(minus, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        buttons.addView(reset, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        buttons.addView(plus, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(buttons, bp);
+        ap.topMargin = dp(12);
+        card.addView(resetAll, ap);
 
         card.addView(label("NGẪU NHIÊN"));
 
@@ -4178,20 +3939,7 @@ public class SidebarService extends Service {
         randomRow.addView(coin, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         randomRow.addView(number, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(randomRow, rr);
-
-        TextView note = Ui.text(this,
-                "Bộ đếm được lưu lại, tắt app vẫn còn.", 11, Ui.MUTED, false);
-        note.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        np.topMargin = dp(12);
-        card.addView(note, np);
         return card;
-    }
-
-    private void refreshTally(TextView count) {
-        count.setText(String.valueOf(Side.tally(this)));
-        Ui.pop(count);
     }
 
     private void randomResult(TextView view, String text) {
@@ -4966,8 +4714,35 @@ public class SidebarService extends Service {
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hp.topMargin = dp(2);
-        hp.bottomMargin = dp(4);
+        hp.bottomMargin = dp(8);
         card.addView(hint, hp);
+
+        final EditText note = new EditText(this);
+        note.setBackground(Ui.framed(0xFF0E1116, this, 12));
+        note.setTextColor(Ui.TEXT);
+        note.setHintTextColor(0xFF6A7382);
+        note.setHint("Lời nhắc khi hết giờ (tuỳ chọn)");
+        note.setTextSize(13);
+        note.setPadding(dp(12), dp(9), dp(12), dp(9));
+        note.setSingleLine(true);
+        note.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        note.setText(Side.timerNote(this));
+        note.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void afterTextChanged(android.text.Editable e) {
+                Side.setTimerNote(SidebarService.this, e.toString());
+            }
+        });
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nlp.bottomMargin = dp(8);
+        card.addView(note, nlp);
 
         for (int i = 0; i < TIMER_SLOTS; i++) {
             card.addView(timerRow(i), timerRowParams(i));
@@ -5699,10 +5474,10 @@ public class SidebarService extends Service {
     private LinearLayout buildSecurePanel() {
         LinearLayout card = glassCard();
         card.setPadding(dp(14), dp(12), dp(14), dp(14));
-        card.addView(header("Mật khẩu & mã hoá", false, null));
+        card.addView(header("Tạo mật khẩu", false, null));
 
         TextView hint = Ui.text(this,
-                "Tạo mật khẩu mạnh và mã hoá văn bản ngay trên máy, không dùng mạng.",
+                "Tạo mật khẩu mạnh ngay trên máy, không dùng mạng.",
                 11, Ui.MUTED, false);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -5803,208 +5578,6 @@ public class SidebarService extends Service {
         pap.topMargin = dp(8);
         card.addView(passActions, pap);
 
-        View divider = new View(this);
-        divider.setBackgroundColor(0x33FFFFFF);
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
-        dl.topMargin = dp(14);
-        dl.bottomMargin = dp(2);
-        card.addView(divider, dl);
-
-        card.addView(label("VĂN BẢN & MÃ HOÁ"));
-        final EditText input = new EditText(this);
-        input.setBackground(Ui.framed(0xFF0E1116, this, 12));
-        input.setTextColor(Ui.TEXT);
-        input.setHintTextColor(0xFF6A7382);
-        input.setHint("Nhập văn bản cần xử lý...");
-        input.setTextSize(13);
-        input.setGravity(Gravity.TOP | Gravity.START);
-        input.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        input.setPadding(dp(12), dp(9), dp(12), dp(9));
-        input.setMinLines(2);
-        input.setMaxLines(4);
-        card.addView(input, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(74)));
-
-        final TextView output = Ui.text(this, "", 12, Ui.TEXT, false);
-        output.setTypeface(android.graphics.Typeface.MONOSPACE);
-        output.setTextIsSelectable(true);
-        output.setBackground(Ui.framed(ITEM_BG_SOFT, this, 12));
-        output.setPadding(dp(12), dp(10), dp(12), dp(10));
-
-        LinearLayout actionRow1 = Ui.row(this);
-        TextView b64 = pill("Base64", false);
-        b64.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                output.setText(encodeBase64(input.getText().toString()));
-            }
-        });
-        TextView unb64 = pill("Giải Base64", false);
-        unb64.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                String r = decodeBase64(input.getText().toString());
-                output.setText(r == null ? "Base64 không hợp lệ" : r);
-            }
-        });
-        actionRow1.addView(b64, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams a1 = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        a1.leftMargin = dp(6);
-        actionRow1.addView(unb64, a1);
-
-        LinearLayout actionRow2 = Ui.row(this);
-        TextView md5 = pill("MD5", false);
-        md5.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                output.setText(hash("MD5", input.getText().toString()));
-            }
-        });
-        TextView sha = pill("SHA-256", false);
-        sha.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                output.setText(hash("SHA-256", input.getText().toString()));
-            }
-        });
-        actionRow2.addView(md5, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams a2 = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        a2.leftMargin = dp(6);
-        actionRow2.addView(sha, a2);
-
-        LinearLayout.LayoutParams ar1 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ar1.topMargin = dp(8);
-        card.addView(actionRow1, ar1);
-        LinearLayout.LayoutParams ar2 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ar2.topMargin = dp(6);
-        card.addView(actionRow2, ar2);
-
-        View baseDivider = new View(this);
-        baseDivider.setBackgroundColor(0x33FFFFFF);
-        LinearLayout.LayoutParams bdl = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
-        bdl.topMargin = dp(14);
-        bdl.bottomMargin = dp(2);
-        card.addView(baseDivider, bdl);
-
-        card.addView(label("HỆ CƠ SỐ & ASCII"));
-        LinearLayout baseRow1 = Ui.row(this);
-        TextView asBin = pill("Nhị phân", false);
-        asBin.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                output.setText(baseReport(input.getText().toString(), 2));
-            }
-        });
-        TextView asHex = pill("Hex", false);
-        asHex.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                output.setText(baseReport(input.getText().toString(), 16));
-            }
-        });
-        TextView asDec = pill("Thập phân", false);
-        asDec.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                output.setText(baseReport(input.getText().toString(), 10));
-            }
-        });
-        baseRow1.addView(asBin, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams b1 = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        b1.leftMargin = dp(6);
-        baseRow1.addView(asHex, b1);
-        LinearLayout.LayoutParams b1b = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        b1b.leftMargin = dp(6);
-        baseRow1.addView(asDec, b1b);
-        LinearLayout.LayoutParams br1 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        br1.topMargin = dp(6);
-        card.addView(baseRow1, br1);
-
-        LinearLayout baseRow2 = Ui.row(this);
-        TextView a2h = pill("ASCII → Hex", false);
-        a2h.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                output.setText(asciiToHex(input.getText().toString()));
-            }
-        });
-        TextView h2a = pill("Hex → ASCII", false);
-        h2a.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                output.setText(hexToAscii(input.getText().toString()));
-            }
-        });
-        baseRow2.addView(a2h, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams b2 = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        b2.leftMargin = dp(6);
-        baseRow2.addView(h2a, b2);
-        LinearLayout.LayoutParams br2 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        br2.topMargin = dp(6);
-        card.addView(baseRow2, br2);
-
-        card.addView(label("CAESAR"));
-        final int[] caesarShift = {3};
-        LinearLayout shiftRow = Ui.row(this);
-        TextView shiftMinus = pill("−", false);
-        shiftMinus.setPadding(dp(13), dp(7), dp(13), dp(7));
-        final TextView shiftValue = Ui.text(this, "dịch " + caesarShift[0], 12, Ui.TEXT, true);
-        shiftValue.setGravity(Gravity.CENTER);
-        shiftMinus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                caesarShift[0] = caesarShift[0] <= 1 ? 25 : caesarShift[0] - 1;
-                shiftValue.setText("dịch " + caesarShift[0]);
-            }
-        });
-        TextView shiftPlus = pill("+", false);
-        shiftPlus.setPadding(dp(13), dp(7), dp(13), dp(7));
-        shiftPlus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                caesarShift[0] = caesarShift[0] >= 25 ? 1 : caesarShift[0] + 1;
-                shiftValue.setText("dịch " + caesarShift[0]);
-            }
-        });
-        shiftRow.addView(shiftMinus);
-        shiftRow.addView(shiftValue, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        shiftRow.addView(shiftPlus);
-        card.addView(shiftRow);
-
-        LinearLayout caesarRow = Ui.row(this);
-        TextView encodeCaesar = pill("Mã hoá", false);
-        encodeCaesar.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                output.setText(caesar(input.getText().toString(), caesarShift[0]));
-            }
-        });
-        TextView decodeCaesar = pill("Giải mã", false);
-        decodeCaesar.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                output.setText(caesar(input.getText().toString(), -caesarShift[0]));
-            }
-        });
-        caesarRow.addView(encodeCaesar, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams cr = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        cr.leftMargin = dp(6);
-        caesarRow.addView(decodeCaesar, cr);
-        LinearLayout.LayoutParams crp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        crp.topMargin = dp(6);
-        card.addView(caesarRow, crp);
-
-        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        op.topMargin = dp(8);
-        card.addView(output, op);
-
-        TextView copyOut = pill("Chép kết quả", false);
-        copyOut.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                if (output.getText().length() > 0) copyToClipboard(output.getText().toString());
-            }
-        });
-        LinearLayout.LayoutParams cop = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cop.topMargin = dp(8);
-        card.addView(copyOut, cop);
-
         generate.run();
         return card;
     }
@@ -6029,40 +5602,6 @@ public class SidebarService extends Service {
             sb.setCharAt(j, t);
         }
         return sb.toString();
-    }
-
-    private String encodeBase64(String text) {
-        try {
-            return android.util.Base64.encodeToString(
-                    text.getBytes("UTF-8"), android.util.Base64.NO_WRAP);
-        } catch (Exception e) {
-            return "Không mã hoá được";
-        }
-    }
-
-    private String decodeBase64(String text) {
-        try {
-            byte[] bytes = android.util.Base64.decode(
-                    text.trim(), android.util.Base64.DEFAULT);
-            return new String(bytes, "UTF-8");
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private String hash(String algorithm, String text) {
-        try {
-            MessageDigest md = MessageDigest.getInstance(algorithm);
-            byte[] d = md.digest(text.getBytes("UTF-8"));
-            StringBuilder sb = new StringBuilder(d.length * 2);
-            for (byte b : d) {
-                sb.append(Character.forDigit((b >> 4) & 0xF, 16));
-                sb.append(Character.forDigit(b & 0xF, 16));
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return "Không băm được";
-        }
     }
 
     // ------------------------------------------------------------ battery alert
@@ -6721,152 +6260,6 @@ public class SidebarService extends Service {
     };
 
 
-    // ------------------------------------------------------------ notification peeker
-
-    private TextView peekerStatus;
-    private LinearLayout peekerList;
-
-    private final Runnable peekerRefresh = new Runnable() {
-        public void run() {
-            if (Looper.myLooper() != Looper.getMainLooper()) {
-                handler.post(this);
-                return;
-            }
-            renderPeeker();
-        }
-    };
-
-    private void openPeeker() {
-        if (tabViews.containsKey(TAB_PEEKER)) return;
-        buildingTab = TAB_PEEKER;
-        LinearLayout card = buildPeekerPanel();
-        buildingTab = null;
-        addTab(TAB_PEEKER, card);
-        Peeker.listener = peekerRefresh;
-        renderPeeker();
-    }
-
-    private LinearLayout buildPeekerPanel() {
-        LinearLayout card = glassCard();
-        card.setPadding(dp(14), dp(12), dp(14), dp(14));
-        card.addView(header("Thông báo nhanh", false, null));
-
-        TextView hint = Ui.text(this,
-                "Giữ lại những dòng thông báo, toast hay cảnh báo chỉ thoáng qua rồi biến mất.",
-                11, Ui.MUTED, false);
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hp.topMargin = dp(2);
-        hp.bottomMargin = dp(8);
-        card.addView(hint, hp);
-
-        peekerStatus = Ui.text(this, "", 12, Ui.ACCENT, true);
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sp.bottomMargin = dp(8);
-        card.addView(peekerStatus, sp);
-
-        ScrollView sv = new ScrollView(this);
-        peekerList = Ui.col(this);
-        sv.addView(peekerList, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams svp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(300));
-        card.addView(sv, svp);
-
-        LinearLayout actions = Ui.row(this);
-        TextView copyAll = pill("Chép tất cả", false);
-        copyAll.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                List<Peeker.Entry> entries = Peeker.snapshot();
-                if (entries.isEmpty()) {
-                    toast("Chưa có thông báo nào");
-                    return;
-                }
-                StringBuilder sb = new StringBuilder();
-                for (int i = entries.size() - 1; i >= 0; i--) {
-                    Peeker.Entry e = entries.get(i);
-                    sb.append('[').append(timeText(e.time)).append("] ")
-                            .append(e.app).append(": ").append(e.text).append('\n');
-                }
-                copyToClipboard(sb.toString().trim());
-            }
-        });
-        TextView clear = pill("Xoá", false);
-        clear.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Peeker.clear();
-                renderPeeker();
-                toast("Đã xoá lịch sử");
-            }
-        });
-        actions.addView(copyAll, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams clp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        clp.leftMargin = dp(6);
-        actions.addView(clear, clp);
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ap.topMargin = dp(8);
-        card.addView(actions, ap);
-
-        TextView note = Ui.text(this,
-                "Cần bật Trợ năng cho Essentials để đọc được thông báo. Lịch sử chỉ nằm trong bộ nhớ.",
-                11, Ui.MUTED, false);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        np.topMargin = dp(10);
-        card.addView(note, np);
-        return card;
-    }
-
-    private String timeText(long millis) {
-        return new SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-                .format(new java.util.Date(millis));
-    }
-
-    private void renderPeeker() {
-        if (peekerList == null) return;
-        List<Peeker.Entry> entries = Peeker.snapshot();
-        if (peekerStatus != null) {
-            if (!ShotService.ready()) {
-                peekerStatus.setText("Chưa bật Trợ năng cho Essentials");
-            } else {
-                peekerStatus.setText("Đang ghi · " + entries.size() + " mục");
-            }
-        }
-        peekerList.removeAllViews();
-        if (entries.isEmpty()) {
-            TextView empty = Ui.text(this, "Chưa bắt được thông báo nào. "
-                    + "Thử mở một ứng dụng có thông báo nổi.", 12, Ui.MUTED, false);
-            empty.setPadding(dp(2), dp(10), dp(2), dp(10));
-            peekerList.addView(empty);
-            return;
-        }
-        for (final Peeker.Entry e : entries) {
-            LinearLayout row = Ui.col(this);
-            row.setBackground(Ui.framed(ITEM_BG_SOFT, this, 12));
-            row.setPadding(dp(10), dp(8), dp(10), dp(9));
-            TextView meta = Ui.text(this, timeText(e.time) + " · " + e.app,
-                    10, Ui.MUTED, true);
-            row.addView(meta);
-            TextView text = Ui.text(this, e.text, 12, Ui.TEXT, false);
-            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            tp.topMargin = dp(3);
-            row.addView(text, tp);
-            row.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    copyToClipboard(e.text);
-                }
-            });
-            Ui.press(row, 0.98f);
-            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rp.bottomMargin = dp(6);
-            peekerList.addView(row, rp);
-        }
-    }
-
     // ------------------------------------------------------------ settings shortcuts
 
     private void openSystemSettings(Intent intent, String fallback) {
@@ -7203,347 +6596,7 @@ public class SidebarService extends Service {
         stickyOn = false;
     }
 
-    // ------------------------------------------------------------ quick reminder
-
-    private int reminderMin = 5;
-    private int reminderSec = 0;
-    private boolean reminderRunning;
-    private long reminderEndAt;
-    private TextView reminderStatusView;
-    private TextView reminderStartButton;
-    private EditText reminderInput;
-    private TextView reminderMinValue;
-    private TextView reminderSecValue;
-
-    private static final int REMINDER_NOTIF_ID = 77;
-    private static final String REMINDER_CHANNEL = "reminders";
-
-    private SharedPreferences reminderPrefs() {
-        return getSharedPreferences("reminder", MODE_PRIVATE);
-    }
-
-    private void openReminder() {
-        if (tabViews.containsKey(TAB_REMINDER)) return;
-        SharedPreferences sp = reminderPrefs();
-        reminderMin = clamp(sp.getInt("min", reminderMin), 0, 180);
-        reminderSec = clamp(sp.getInt("sec", reminderSec), 0, 55);
-        buildingTab = TAB_REMINDER;
-        LinearLayout card = buildReminderPanel(sp.getString("text", ""));
-        buildingTab = null;
-        addTab(TAB_REMINDER, card);
-        paintReminder();
-    }
-
-    private LinearLayout buildReminderPanel(String savedText) {
-        LinearLayout card = glassCard();
-        card.setPadding(dp(14), dp(12), dp(14), dp(14));
-        card.addView(header("Nhắc nhanh", false, null));
-
-        TextView hint = Ui.text(this,
-                "Hẹn giờ ngắn rồi rung và hiện thông báo kèm dòng chữ tự gõ.",
-                11, Ui.MUTED, false);
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hp.topMargin = dp(2);
-        hp.bottomMargin = dp(8);
-        card.addView(hint, hp);
-
-        reminderInput = new EditText(this);
-        reminderInput.setBackground(Ui.framed(0xFF0E1116, this, 12));
-        reminderInput.setTextColor(Ui.TEXT);
-        reminderInput.setHintTextColor(0xFF6A7382);
-        reminderInput.setHint("15 phút nữa kiểm tra tiến trình...");
-        reminderInput.setTextSize(13);
-        reminderInput.setPadding(dp(12), dp(9), dp(12), dp(9));
-        reminderInput.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        reminderInput.setText(savedText);
-        card.addView(reminderInput);
-
-        card.addView(label("PHÚT"));
-        LinearLayout minRow = Ui.row(this);
-        TextView mminus = pill("\u2212", false);
-        mminus.setPadding(dp(13), dp(7), dp(13), dp(7));
-        mminus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                reminderMin = clamp(reminderMin - 1, 0, 180);
-                saveReminderTime();
-                paintReminder();
-            }
-        });
-        reminderMinValue = Ui.text(this, "", 15, Ui.TEXT, true);
-        reminderMinValue.setGravity(Gravity.CENTER);
-        TextView mplus = pill("+", false);
-        mplus.setPadding(dp(13), dp(7), dp(13), dp(7));
-        mplus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                reminderMin = clamp(reminderMin + 1, 0, 180);
-                saveReminderTime();
-                paintReminder();
-            }
-        });
-        minRow.addView(mminus);
-        minRow.addView(reminderMinValue, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        minRow.addView(mplus);
-        card.addView(minRow);
-
-        card.addView(label("GIÂY"));
-        LinearLayout secRow = Ui.row(this);
-        TextView sminus = pill("\u22125", false);
-        sminus.setPadding(dp(11), dp(7), dp(11), dp(7));
-        sminus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                reminderSec = reminderSec - 5;
-                if (reminderSec < 0) reminderSec = 55;
-                saveReminderTime();
-                paintReminder();
-            }
-        });
-        reminderSecValue = Ui.text(this, "", 15, Ui.TEXT, true);
-        reminderSecValue.setGravity(Gravity.CENTER);
-        TextView splus = pill("+5", false);
-        splus.setPadding(dp(11), dp(7), dp(11), dp(7));
-        splus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                reminderSec = reminderSec + 5;
-                if (reminderSec > 55) reminderSec = 0;
-                saveReminderTime();
-                paintReminder();
-            }
-        });
-        secRow.addView(sminus);
-        secRow.addView(reminderSecValue, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        secRow.addView(splus);
-        card.addView(secRow);
-
-        reminderStartButton = pill("", true);
-        reminderStartButton.setPadding(dp(10), dp(12), dp(10), dp(12));
-        reminderStartButton.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                if (reminderRunning) cancelReminder(true);
-                else startReminder();
-            }
-        });
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.topMargin = dp(14);
-        card.addView(reminderStartButton, bp);
-
-        reminderStatusView = Ui.text(this, "", 12, Ui.ACCENT, true);
-        LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        stp.topMargin = dp(8);
-        card.addView(reminderStatusView, stp);
-
-        TextView note = Ui.text(this,
-                "Hết giờ sẽ rung, hiện toast và một thông báo hệ thống. Nhắc vẫn chạy khi đóng tab.",
-                11, Ui.MUTED, false);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        np.topMargin = dp(10);
-        card.addView(note, np);
-        return card;
-    }
-
-    private void saveReminderTime() {
-        reminderPrefs().edit()
-                .putInt("min", reminderMin)
-                .putInt("sec", reminderSec)
-                .apply();
-    }
-
-    private void paintReminder() {
-        if (reminderMinValue != null) reminderMinValue.setText(reminderMin + " phút");
-        if (reminderSecValue != null) reminderSecValue.setText(reminderSec + " giây");
-        if (reminderStartButton != null) {
-            reminderStartButton.setText(reminderRunning ? "Huỷ nhắc" : "Bắt đầu nhắc");
-            setPillState(reminderStartButton, !reminderRunning);
-        }
-        if (reminderStatusView != null) {
-            if (reminderRunning) {
-                long left = Math.max(0, reminderEndAt - SystemClock.elapsedRealtime());
-                reminderStatusView.setText("Còn " + clockText(left)
-                        + (reminderInput != null && reminderInput.getText().length() > 0
-                        ? " · " + reminderInput.getText().toString().trim() : ""));
-            } else {
-                reminderStatusView.setText("Chưa có nhắc nào đang chạy");
-            }
-        }
-    }
-
-    private static String clockText(long millis) {
-        long total = Math.max(0, Math.round(millis / 1000.0));
-        long m = total / 60;
-        long s = total % 60;
-        return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
-    }
-
-    private void startReminder() {
-        int total = reminderMin * 60 + reminderSec;
-        if (total <= 0) {
-            toast("Đặt thời gian trước đã");
-            return;
-        }
-        String text = reminderInput == null ? "" : reminderInput.getText().toString().trim();
-        if (text.isEmpty()) text = "Hết giờ nhắc việc";
-        reminderPrefs().edit().putString("text", text).apply();
-        reminderRunning = true;
-        reminderEndAt = SystemClock.elapsedRealtime() + total * 1000L;
-        handler.removeCallbacks(reminderTick);
-        handler.post(reminderTick);
-        paintReminder();
-        toast("Sẽ nhắc sau " + (reminderMin > 0 ? reminderMin + " phút " : "")
-                + (reminderSec > 0 ? reminderSec + " giây" : "") + "");
-    }
-
-    private void cancelReminder(boolean announce) {
-        reminderRunning = false;
-        handler.removeCallbacks(reminderTick);
-        paintReminder();
-        if (announce) toast("Đã huỷ nhắc");
-    }
-
-    private void restartReminderTick() {
-        if (!reminderRunning) return;
-        handler.removeCallbacks(reminderTick);
-        handler.post(reminderTick);
-    }
-
-    private final Runnable reminderTick = new Runnable() {
-        public void run() {
-            if (!reminderRunning) return;
-            long left = reminderEndAt - SystemClock.elapsedRealtime();
-            if (left <= 0) {
-                fireReminder();
-                return;
-            }
-            paintReminder();
-            handler.postDelayed(this, 400);
-        }
-    };
-
-    private void fireReminder() {
-        reminderRunning = false;
-        String text = reminderPrefs().getString("text", "Hết giờ nhắc việc");
-        paintReminder();
-        toast("\u23f0 " + text);
-        try {
-            Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-            if (v != null && v.hasVibrator()) {
-                if (Build.VERSION.SDK_INT >= 26) {
-                    v.vibrate(VibrationEffect.createWaveform(
-                            new long[]{0, 180, 120, 180}, -1));
-                } else {
-                    v.vibrate(new long[]{0, 180, 120, 180}, -1);
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        notifyReminder(text);
-    }
-
-    private void notifyReminder(String text) {
-        try {
-            NotificationManager nm = (NotificationManager)
-                    getSystemService(NOTIFICATION_SERVICE);
-            if (nm == null) return;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                NotificationChannel ch = new NotificationChannel(REMINDER_CHANNEL,
-                        "Nhắc nhanh", NotificationManager.IMPORTANCE_HIGH);
-                ch.setShowBadge(true);
-                nm.createNotificationChannel(ch);
-            }
-            PendingIntent pi = PendingIntent.getActivity(this, 1,
-                    new Intent(this, MainActivity.class),
-                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-            Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                    ? new Notification.Builder(this, REMINDER_CHANNEL)
-                    : new Notification.Builder(this);
-            b.setContentTitle("Nhắc nhanh")
-                    .setContentText(text)
-                    .setSmallIcon(R.drawable.ic_toasttimer)
-                    .setContentIntent(pi)
-                    .setAutoCancel(true)
-                    .setDefaults(Notification.DEFAULT_ALL);
-            nm.notify(REMINDER_NOTIF_ID, b.build());
-        } catch (Exception ignored) {
-        }
-    }
-
-    // ------------------------------------------------------------ base / ASCII / Caesar
-
-    private String baseReport(String raw, int radix) {
-        String t = raw == null ? "" : raw.trim()
-                .replace(" ", "").replace("_", "").toLowerCase(Locale.ROOT);
-        if (radix == 16 && t.startsWith("0x")) t = t.substring(2);
-        if (radix == 2 && t.startsWith("0b")) t = t.substring(2);
-        if (radix == 10 && (t.startsWith("0d") || t.startsWith("0n"))) t = t.substring(2);
-        if (t.isEmpty()) return "Nhập số trước";
-        try {
-            java.math.BigInteger n = new java.math.BigInteger(t, radix);
-            String bin = n.toString(2);
-            String hex = n.toString(16).toUpperCase(Locale.ROOT);
-            return "Nhị phân: " + bin + "\nHex: " + hex + "\nThập phân: " + n.toString();
-        } catch (Exception e) {
-            return "Không phải số cơ số " + radix;
-        }
-    }
-
-    private String asciiToHex(String text) {
-        try {
-            byte[] bytes = text.getBytes("UTF-8");
-            StringBuilder sb = new StringBuilder();
-            for (byte b : bytes) {
-                if (sb.length() > 0) sb.append(' ');
-                sb.append(Character.forDigit((b >> 4) & 0xF, 16));
-                sb.append(Character.forDigit(b & 0xF, 16));
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return "Không chuyển được";
-        }
-    }
-
-    private String hexToAscii(String text) {
-        if (text == null) return "";
-        String t = text.replace("0x", "").replace("0X", "")
-                .replace(" ", "").replace(",", "").replace(":", "")
-                .replace("-", "").replace("\n", "").trim();
-        if (t.isEmpty()) return "Dán chuỗi hex trước";
-        if ((t.length() & 1) != 0) return "Chuỗi hex phải có số ký tự chẵn";
-        try {
-            byte[] bytes = new byte[t.length() / 2];
-            for (int i = 0; i < bytes.length; i++) {
-                int hi = Character.digit(t.charAt(i * 2), 16);
-                int lo = Character.digit(t.charAt(i * 2 + 1), 16);
-                if (hi < 0 || lo < 0) return "Có ký tự không phải hex";
-                bytes[i] = (byte) ((hi << 4) | lo);
-            }
-            return new String(bytes, "UTF-8");
-        } catch (Exception e) {
-            return "Không giải được hex";
-        }
-    }
-
-    private String caesar(String text, int shift) {
-        if (text == null) return "";
-        int k = ((shift % 26) + 26) % 26;
-        StringBuilder sb = new StringBuilder(text.length());
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (c >= 'a' && c <= 'z') {
-                sb.append((char) ('a' + (c - 'a' + k) % 26));
-            } else if (c >= 'A' && c <= 'Z') {
-                sb.append((char) ('A' + (c - 'A' + k) % 26));
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
-    }
-
-
-    // ------------------------------------------------------------ farm session counter
+    // ------------------------------------------------------------ counter slots
 
     private static final int FARM_SLOTS = 3;
     private static final String[] FARM_DEFAULT_NAMES = {
@@ -7566,60 +6619,6 @@ public class SidebarService extends Service {
 
     private String farmName(int i) {
         return farmPrefs().getString("name" + i, FARM_DEFAULT_NAMES[i]);
-    }
-
-    private void openFarm() {
-        if (tabViews.containsKey(TAB_FARM)) return;
-        buildingTab = TAB_FARM;
-        LinearLayout card = buildFarmPanel();
-        buildingTab = null;
-        addTab(TAB_FARM, card);
-    }
-
-    private LinearLayout buildFarmPanel() {
-        LinearLayout card = glassCard();
-        card.setPadding(dp(14), dp(12), dp(14), dp(14));
-        card.addView(header("Bộ đếm phiên cày", false, null));
-
-        TextView hint = Ui.text(this,
-                "Đếm số ván, lượt quay, rương hay nguyên liệu trong một phiên cày. Tên và số đều được lưu lại.",
-                11, Ui.MUTED, false);
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hp.topMargin = dp(2);
-        hp.bottomMargin = dp(8);
-        card.addView(hint, hp);
-
-        for (int i = 0; i < FARM_SLOTS; i++) {
-            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rp.topMargin = dp(i == 0 ? 0 : 8);
-            card.addView(farmRow(i), rp);
-        }
-
-        TextView resetAll = pill("Đặt lại cả phiên", false);
-        resetAll.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                for (int i = 0; i < FARM_SLOTS; i++) {
-                    setFarmValue(i, 0);
-                    paintFarmValue(i);
-                }
-                toast("Đã đặt lại cả phiên");
-            }
-        });
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ap.topMargin = dp(12);
-        card.addView(resetAll, ap);
-
-        TextView note = Ui.text(this,
-                "Chạm tên để đổi thành “Ván thua”, “Lượt quay”, “Quái đã farm”... Nút Đặt lại từng ô nằm ngay dưới mỗi chỉ số.",
-                11, Ui.MUTED, false);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        np.topMargin = dp(10);
-        card.addView(note, np);
-        return card;
     }
 
     private View farmRow(final int index) {
@@ -7709,325 +6708,6 @@ public class SidebarService extends Service {
         Ui.pop(value);
     }
 
-
-    // ------------------------------------------------------------ damage calculator
-
-    private SharedPreferences dmgPrefs() {
-        return getSharedPreferences("dmgcalc", MODE_PRIVATE);
-    }
-
-    private void openDmgCalc() {
-        if (tabViews.containsKey(TAB_DMG)) return;
-        buildingTab = TAB_DMG;
-        LinearLayout card = buildDmgPanel();
-        buildingTab = null;
-        addTab(TAB_DMG, card);
-    }
-
-    private EditText dmgField(LinearLayout parent, String label, String key,
-                              String fallback, List<EditText> fields) {
-        LinearLayout row = Ui.row(this);
-        TextView name = Ui.text(this, label, 12, Ui.MUTED, false);
-        row.addView(name, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        EditText e = new EditText(this);
-        e.setBackground(Ui.framed(0xFF0E1116, this, 10));
-        e.setTextColor(Ui.TEXT);
-        e.setTextSize(13);
-        e.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        e.setSingleLine(true);
-        e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        e.setPadding(dp(9), dp(7), dp(9), dp(7));
-        e.setText(dmgPrefs().getString(key, fallback));
-        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(
-                dp(96), ViewGroup.LayoutParams.WRAP_CONTENT);
-        row.addView(e, ep);
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rp.topMargin = dp(5);
-        parent.addView(row, rp);
-        fields.add(e);
-        return e;
-    }
-
-    private LinearLayout buildDmgPanel() {
-        LinearLayout card = glassCard();
-        card.setPadding(dp(14), dp(12), dp(14), dp(14));
-        card.addView(header("Bảng sát thương", false, null));
-
-        TextView hint = Ui.text(this,
-                "Tính nhanh sát thương và tỷ lệ: hệ số kỹ năng, chí mạng, xuyên giáp, hồi chiêu.",
-                11, Ui.MUTED, false);
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hp.topMargin = dp(2);
-        hp.bottomMargin = dp(6);
-        card.addView(hint, hp);
-
-        List<EditText> fields = new ArrayList<>();
-        final EditText atk = dmgField(card, "Sát thương gốc", "atk", "100", fields);
-        final EditText ratio = dmgField(card, "Hệ số kỹ năng %", "ratio", "100", fields);
-        final EditText critChance = dmgField(card, "Tỷ lệ chí mạng %", "crit", "0", fields);
-        final EditText critDmg = dmgField(card, "ST chí mạng %", "critdmg", "50", fields);
-        final EditText armor = dmgField(card, "Giáp địch", "armor", "0", fields);
-        final EditText pen = dmgField(card, "Xuyên giáp %", "pen", "0", fields);
-        final EditText cd = dmgField(card, "Hồi chiêu gốc (s)", "cd", "10", fields);
-        final EditText cdr = dmgField(card, "Giảm hồi chiêu %", "cdr", "0", fields);
-
-        final TextView output = Ui.text(this, "", 12, Ui.TEXT, false);
-        output.setTypeface(android.graphics.Typeface.MONOSPACE);
-        output.setTextIsSelectable(true);
-        output.setBackground(Ui.framed(ITEM_BG_SOFT, this, 12));
-        output.setPadding(dp(12), dp(10), dp(12), dp(10));
-        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        op.topMargin = dp(12);
-        card.addView(output, op);
-
-        final Runnable update = new Runnable() {
-            public void run() {
-                double a = dmgNum(atk, 100);
-                double r = dmgNum(ratio, 100);
-                double cc = dmgNum(critChance, 0);
-                double cm = dmgNum(critDmg, 50);
-                double ar = dmgNum(armor, 0);
-                double p = dmgNum(pen, 0);
-                double baseCd = dmgNum(cd, 10);
-                double cr = dmgNum(cdr, 0);
-
-                double base = a * r / 100.0;
-                double effArmor = Math.max(0, ar * (1 - p / 100.0));
-                double mit = 100.0 / (100.0 + effArmor);
-                double normal = base * mit;
-                double crit = normal * (1 + cm / 100.0);
-                double avg = normal * (1 + (cc / 100.0) * (cm / 100.0));
-                double realCd = Math.max(0, baseCd * (1 - Math.min(100, cr) / 100.0));
-
-                output.setText("Giáp hiệu dụng: " + dmgFmt(effArmor) + "\n"
-                        + "ST thường: " + dmgFmt(normal) + "\n"
-                        + "ST chí mạng: " + dmgFmt(crit) + "\n"
-                        + "ST trung bình: " + dmgFmt(avg) + "\n"
-                        + "Hồi chiêu thực: " + dmgFmt(realCd) + " s");
-            }
-        };
-        watchDmg(atk, "atk", update);
-        watchDmg(ratio, "ratio", update);
-        watchDmg(critChance, "crit", update);
-        watchDmg(critDmg, "critdmg", update);
-        watchDmg(armor, "armor", update);
-        watchDmg(pen, "pen", update);
-        watchDmg(cd, "cd", update);
-        watchDmg(cdr, "cdr", update);
-        update.run();
-
-        TextView note = Ui.text(this,
-                "Giáp giảm sát thương theo công thức 100/(100+giáp hiệu dụng) — chỉnh lại nếu game dùng công thức khác.",
-                11, Ui.MUTED, false);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        np.topMargin = dp(10);
-        card.addView(note, np);
-        return card;
-    }
-
-    private void watchDmg(final EditText field, final String key, final Runnable update) {
-        field.addTextChangedListener(new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-            }
-
-            public void onTextChanged(CharSequence s, int a, int b, int c) {
-            }
-
-            public void afterTextChanged(android.text.Editable e) {
-                dmgPrefs().edit().putString(key, e.toString()).apply();
-                update.run();
-            }
-        });
-    }
-
-    private static double dmgNum(EditText field, double fallback) {
-        if (field == null) return fallback;
-        String raw = field.getText().toString().trim().replace(',', '.');
-        if (raw.isEmpty()) return fallback;
-        try {
-            double v = Double.parseDouble(raw);
-            if (Double.isNaN(v) || Double.isInfinite(v)) return fallback;
-            return Math.max(0, v);
-        } catch (Exception e) {
-            return fallback;
-        }
-    }
-
-    private static String dmgFmt(double v) {
-        if (Double.isNaN(v) || Double.isInfinite(v)) return "\u2014";
-        String s = String.format(Locale.US, "%.1f", v);
-        if (s.endsWith(".0")) s = s.substring(0, s.length() - 2);
-        return s;
-    }
-
-    // ------------------------------------------------------------ BPM / tap tempo
-
-    private final long[] bpmTimes = new long[16];
-    private int bpmCount;
-    private int bpmTarget = 120;
-    private TextView bpmValue;
-    private TextView bpmMs;
-    private TextView bpmStatus;
-    private TextView bpmTargetValue;
-
-    private SharedPreferences bpmPrefs() {
-        return getSharedPreferences("bpm", MODE_PRIVATE);
-    }
-
-    private void openBpm() {
-        if (tabViews.containsKey(TAB_BPM)) return;
-        bpmTarget = clamp(bpmPrefs().getInt("target", 120), 40, 240);
-        bpmCount = 0;
-        buildingTab = TAB_BPM;
-        LinearLayout card = buildBpmPanel();
-        buildingTab = null;
-        addTab(TAB_BPM, card);
-        paintBpm();
-    }
-
-    private LinearLayout buildBpmPanel() {
-        LinearLayout card = glassCard();
-        card.setPadding(dp(14), dp(12), dp(14), dp(14));
-        card.addView(header("Nhịp & BPM", false, null));
-
-        TextView hint = Ui.text(this,
-                "Chạm đều theo nhịp cần đo. Dùng để canh combo, cancel animation hoặc luyện giữ nhịp.",
-                11, Ui.MUTED, false);
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hp.topMargin = dp(2);
-        hp.bottomMargin = dp(8);
-        card.addView(hint, hp);
-
-        bpmValue = Ui.text(this, "\u2014", 46, Ui.ACCENT, true);
-        bpmValue.setTypeface(android.graphics.Typeface.MONOSPACE);
-        bpmValue.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.topMargin = dp(6);
-        card.addView(bpmValue, bp);
-
-        TextView unit = Ui.text(this, "BPM", 11, Ui.MUTED, true);
-        unit.setGravity(Gravity.CENTER);
-        unit.setLetterSpacing(0.16f);
-        card.addView(unit);
-
-        bpmMs = Ui.text(this, "Chạm ít nhất 2 lần", 12, Ui.MUTED, false);
-        bpmMs.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mp.topMargin = dp(6);
-        card.addView(bpmMs, mp);
-
-        TextView tap = pill("CHẠM THEO NHỊP", true);
-        tap.setTextSize(15);
-        tap.setPadding(dp(10), dp(16), dp(10), dp(16));
-        tap.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                tapBpm();
-            }
-        });
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tp.topMargin = dp(12);
-        card.addView(tap, tp);
-
-        card.addView(label("NHỊP MỤC TIÊU"));
-        LinearLayout targetRow = Ui.row(this);
-        TextView minus = pill("\u22125", false);
-        minus.setPadding(dp(11), dp(7), dp(11), dp(7));
-        minus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                bpmTarget = clamp(bpmTarget - 5, 40, 240);
-                bpmPrefs().edit().putInt("target", bpmTarget).apply();
-                paintBpm();
-            }
-        });
-        bpmTargetValue = Ui.text(this, "", 15, Ui.TEXT, true);
-        bpmTargetValue.setGravity(Gravity.CENTER);
-        TextView plus = pill("+5", false);
-        plus.setPadding(dp(11), dp(7), dp(11), dp(7));
-        plus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                bpmTarget = clamp(bpmTarget + 5, 40, 240);
-                bpmPrefs().edit().putInt("target", bpmTarget).apply();
-                paintBpm();
-            }
-        });
-        targetRow.addView(minus);
-        targetRow.addView(bpmTargetValue, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        targetRow.addView(plus);
-        card.addView(targetRow);
-
-        bpmStatus = Ui.text(this, "", 12, Ui.MUTED, false);
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sp.topMargin = dp(10);
-        card.addView(bpmStatus, sp);
-
-        TextView reset = pill("Đo lại", false);
-        reset.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                bpmCount = 0;
-                paintBpm();
-            }
-        });
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rp.topMargin = dp(8);
-        card.addView(reset, rp);
-
-        TextView note = Ui.text(this,
-                "Nghỉ quá 3 giây sẽ tự bắt đầu chuỗi nhịp mới. Kết quả là trung bình các lần chạm gần nhất.",
-                11, Ui.MUTED, false);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        np.topMargin = dp(10);
-        card.addView(note, np);
-        return card;
-    }
-
-    private void tapBpm() {
-        long now = SystemClock.elapsedRealtime();
-        if (bpmCount > 0 && now - bpmTimes[bpmCount - 1] > 3000) bpmCount = 0;
-        if (bpmCount == bpmTimes.length) {
-            System.arraycopy(bpmTimes, 1, bpmTimes, 0, bpmTimes.length - 1);
-            bpmCount--;
-        }
-        bpmTimes[bpmCount++] = now;
-        paintBpm();
-        if (bpmValue != null) Ui.pop(bpmValue);
-    }
-
-    private void paintBpm() {
-        if (bpmTargetValue != null) bpmTargetValue.setText(bpmTarget + " BPM");
-        if (bpmValue == null) return;
-        if (bpmCount < 2) {
-            bpmValue.setText("\u2014");
-            if (bpmMs != null) bpmMs.setText("Chạm ít nhất 2 lần");
-            if (bpmStatus != null) {
-                bpmStatus.setText(bpmCount == 1 ? "Đã chạm 1 lần" : "Chưa đo");
-                bpmStatus.setTextColor(Ui.MUTED);
-            }
-            return;
-        }
-        double avg = (bpmTimes[bpmCount - 1] - bpmTimes[0]) / (double) (bpmCount - 1);
-        double bpm = 60000.0 / avg;
-        bpmValue.setText(String.valueOf(Math.round(bpm)));
-        if (bpmMs != null) bpmMs.setText(Math.round(avg) + " ms / nhịp");
-        if (bpmStatus != null) {
-            double targetMs = 60000.0 / bpmTarget;
-            double diff = avg - targetMs;
-            String sign = diff >= 0 ? "+" : "\u2212";
-            bpmStatus.setText(bpmCount + " lần chạm · lệch " + sign
-                    + Math.abs(Math.round(diff)) + " ms so với " + bpmTarget + " BPM");
-            bpmStatus.setTextColor(Math.abs(diff) <= 30 ? TOGGLE_GREEN : Ui.MUTED);
-        }
-    }
 
     // ------------------------------------------------------------ ruler overlay
 

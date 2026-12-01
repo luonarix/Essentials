@@ -93,7 +93,7 @@ public class PermissionsActivity extends Activity {
                 });
 
         add(R.drawable.ic_camera, "Trợ năng",
-                "Dùng cho chụp màn hình và các phím điều hướng",
+                "Dùng cho chụp màn hình không popup và soi màu",
                 accessibilityOn(), new View.OnClickListener() {
                     public void onClick(View v) {
                         openSettings(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));

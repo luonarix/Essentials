@@ -142,8 +142,10 @@ final class TimerStore {
             Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                     ? new Notification.Builder(c, CHANNEL)
                     : new Notification.Builder(c);
+            String note = Side.timerNote(c).trim();
             b.setContentTitle("Hết giờ · Hẹn " + (slot + 1))
-                    .setContentText("Đồng hồ đếm ngược đã chạy xong")
+                    .setContentText(note.isEmpty()
+                            ? "Đồng hồ đếm ngược đã chạy xong" : note)
                     .setSmallIcon(R.drawable.ic_multitimer)
                     .setContentIntent(pi)
                     .setAutoCancel(true)

@@ -17,71 +17,25 @@ final class Side {
 
     /** id -> label, in the order they appear in the editor */
     static final String[] BUILTIN = {
-            "#torch", "#quicknote", "#notes", "#timer", "#convert", "#shot", "#volume",
-            "#hud", "#power", "#notifications", "#quicksettings", "#ringer", "#caffeine",
-            "#color", "#lock", "#back", "#home", "#recents",
+            "#torch", "#notes", "#timer", "#convert", "#shot", "#volume",
+            "#hud", "#ringer", "#caffeine", "#color", "#lock",
             "#ruler", "#tally", "#clip", "#black", "#qr",
             "#crosshair", "#timers", "#brightness", "#rotate", "#dnd",
             "#autoclick", "#secure", "#battery", "#refimage", "#side",
-            "#peeker", "#data", "#hotspot", "#sticky", "#toasttimer",
-            "#farm", "#dmgcalc", "#bpm", "#menu"
+            "#sticky", "#menu"
     };
 
     static final String[] LABELS = {
-            "Đèn pin", "Ghi chú nhanh", "Danh sách ghi chú", "Bấm giờ", "Quy đổi",
+            "Đèn pin", "Ghi chú", "Bấm giờ", "Quy đổi",
             "Chụp màn hình", "Âm lượng", "HUD hiệu năng",
-            "Nguồn / Khởi động lại", "Kéo rèm thông báo", "Cài đặt nhanh",
             "Chuông / Rung / Im", "Giữ sáng màn hình", "Soi màu & lấy mã Hex",
-            "Khoá cảm ứng", "Quay lại", "Về màn hình chính", "Đa nhiệm",
-            "Thước đo & lưới", "Bộ đếm & xúc xắc", "Clipboard & đoạn mẫu",
+            "Khoá cảm ứng",
+            "Thước đo & lưới", "Bộ đếm", "Clipboard & đoạn mẫu",
             "Màn hình đen", "Mã QR offline", "Tâm ngắm ảo", "Đa hẹn giờ",
             "Khoá độ sáng", "Khoá xoay màn hình", "Không làm phiền",
-            "Tự động chạm", "Mật khẩu & mã hoá", "Cảnh báo pin",
-            "Ảnh tham chiếu nổi", "Đổi bên thanh bên", "Đọc thông báo nhanh",
-            "Dữ liệu di động", "Điểm phát sóng", "Bảng nháp ghim",
-            "Nhắc nhanh", "Bộ đếm phiên cày", "Bảng sát thương",
-            "Nhịp BPM", "Menu đầy đủ"
-    };
-
-    /** Tools added in v7.0, appended once to lists saved by older versions. */
-    static final String[] V7_ITEMS = {
-            "#power", "#notifications", "#quicksettings", "#ringer", "#caffeine",
-            "#color", "#lock", "#back", "#home", "#recents"
-    };
-
-    /** Tools added in v8.0, appended once to lists saved by older versions. */
-    static final String[] V8_ITEMS = {
-            "#ruler", "#tally", "#clip", "#black", "#qr"
-    };
-
-    /** Tools added in v9.0, appended once to lists saved by older versions. */
-    static final String[] V9_ITEMS = {
-            "#crosshair", "#timers", "#brightness", "#rotate", "#dnd"
-    };
-
-    /** Tools added in v9.2, appended once to lists saved by older versions. */
-    static final String[] V92_ITEMS = {
-            "#autoclick", "#secure", "#battery", "#refimage"
-    };
-
-    /** Actions added in v1.0.1, appended once to lists saved by older versions. */
-    static final String[] V101_ITEMS = {
-            "#side"
-    };
-
-    /** Tools added in v1.1.0, appended once to lists saved by older versions. */
-    static final String[] V110_ITEMS = {
-            "#peeker", "#data", "#hotspot", "#sticky", "#toasttimer"
-    };
-
-    /** Tools added in v1.2.0, appended once to lists saved by older versions. */
-    static final String[] V120_ITEMS = {
-            "#farm"
-    };
-
-    /** Extra tools folded into the v1.2.0 patch after the first build. */
-    static final String[] V120B_ITEMS = {
-            "#dmgcalc", "#bpm"
+            "Tự động chạm", "Tạo mật khẩu", "Cảnh báo pin",
+            "Ảnh tham chiếu nổi", "Đổi bên thanh bên", "Bảng nháp ghim",
+            "Menu đầy đủ"
     };
 
     private Side() {}
@@ -90,15 +44,13 @@ final class Side {
         String raw = c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
                 .getString(KEY_ITEMS, null);
         if (raw == null) {
-            return new ArrayList<>(Arrays.asList("#torch", "#quicknote", "#notes",
+            return new ArrayList<>(Arrays.asList("#torch", "#notes",
                     "#timer", "#convert", "#shot", "#volume", "#hud",
-                    "#power", "#notifications", "#quicksettings", "#ringer", "#caffeine",
-                    "#color", "#lock", "#back", "#home", "#recents",
+                    "#ringer", "#caffeine", "#color", "#lock",
                     "#ruler", "#tally", "#clip", "#black", "#qr",
                     "#crosshair", "#timers", "#brightness", "#rotate", "#dnd",
                     "#autoclick", "#secure", "#battery", "#refimage", "#side",
-                    "#peeker", "#data", "#hotspot", "#sticky", "#toasttimer",
-                    "#farm", "#dmgcalc", "#bpm"));
+                    "#sticky"));
         }
         List<String> out = new ArrayList<>();
         for (String s : raw.split(",")) {
@@ -167,156 +119,55 @@ final class Side {
         sp.edit().putBoolean("hud_added", true).apply();
     }
 
-    /** Adds the v7.0 tools once, keeping "#menu" at the end of the list. */
-    static void ensureToolkit(Context c) {
+    /**
+     * v1.4.0 slims the sidebar to 27 tools: folded ids are remapped, removed
+     * ids are dropped from the dock order, pinned list and disabled list.
+     */
+    static void ensureTrim140(Context c) {
         SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        if (sp.getBoolean("tools_v7", false)) return;
         List<String> ids = items(c);
-        int menu = ids.indexOf("#menu");
-        for (String id : V7_ITEMS) {
-            if (ids.contains(id)) continue;
-            if (menu >= 0) {
-                ids.add(menu, id);
-                menu++;
-            } else {
-                ids.add(id);
-            }
+        List<String> next = new ArrayList<>();
+        for (String id : ids) {
+            String mapped = "#quicknote".equals(id) || "#notes".equals(id) ? "#notes"
+                    : "#toasttimer".equals(id) || "#timers".equals(id) ? "#timers"
+                    : "#farm".equals(id) || "#tally".equals(id) ? "#tally" : id;
+            if (!isBuiltin(mapped) || next.contains(mapped)) continue;
+            next.add(mapped);
         }
-        setItems(c, ids);
-        sp.edit().putBoolean("tools_v7", true).apply();
+        if (!ids.equals(next)) setItems(c, next);
+
+        SharedPreferences fp = c.getSharedPreferences(Modules.PREF, Context.MODE_PRIVATE);
+        for (String key : new String[]{Modules.KEY_DISABLED, Modules.KEY_PINNED}) {
+            String raw = fp.getString(key, "");
+            StringBuilder sb = new StringBuilder();
+            for (String s : raw.split(",")) {
+                String id = s.trim();
+                if (id.isEmpty() || !isBuiltin(id)) continue;
+                if (sb.length() > 0) sb.append(',');
+                sb.append(id);
+            }
+            if (!raw.equals(sb.toString())) fp.edit().putString(key, sb.toString()).apply();
+        }
+
+        // Fold the old single tally and the old quick-reminder text into the
+        // merged tools so nothing typed before the update disappears.
+        int tally = sp.getInt("tally", 0);
+        SharedPreferences farm = c.getSharedPreferences("farm", Context.MODE_PRIVATE);
+        if (tally > 0 && farm.getInt("val0", 0) == 0) {
+            farm.edit().putInt("val0", tally).apply();
+        }
+        if (sp.getInt("tally", 0) != 0) sp.edit().remove("tally").apply();
+
+        if (timerNote(c).isEmpty()) {
+            String oldText = c.getSharedPreferences("reminder", Context.MODE_PRIVATE)
+                    .getString("text", "");
+            if (!oldText.trim().isEmpty()) setTimerNote(c, oldText);
+        }
     }
 
-    /** Adds the v8.0 tools once, keeping "#menu" at the end of the list. */
-    static void ensureToolkit8(Context c) {
-        SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        if (sp.getBoolean("tools_v8", false)) return;
-        List<String> ids = items(c);
-        int menu = ids.indexOf("#menu");
-        for (String id : V8_ITEMS) {
-            if (ids.contains(id)) continue;
-            if (menu >= 0) {
-                ids.add(menu, id);
-                menu++;
-            } else {
-                ids.add(id);
-            }
-        }
-        setItems(c, ids);
-        sp.edit().putBoolean("tools_v8", true).apply();
-    }
-
-    /** Adds the v9.0 tools once, keeping "#menu" at the end of the list. */
-    static void ensureToolkit9(Context c) {
-        SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        if (sp.getBoolean("tools_v9", false)) return;
-        List<String> ids = items(c);
-        int menu = ids.indexOf("#menu");
-        for (String id : V9_ITEMS) {
-            if (ids.contains(id)) continue;
-            if (menu >= 0) {
-                ids.add(menu, id);
-                menu++;
-            } else {
-                ids.add(id);
-            }
-        }
-        setItems(c, ids);
-        sp.edit().putBoolean("tools_v9", true).apply();
-    }
-
-    /** Adds the v9.2 tools once, keeping "#menu" at the end of the list. */
-    static void ensureToolkit92(Context c) {
-        SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        if (sp.getBoolean("tools_v92", false)) return;
-        List<String> ids = items(c);
-        int menu = ids.indexOf("#menu");
-        for (String id : V92_ITEMS) {
-            if (ids.contains(id)) continue;
-            if (menu >= 0) {
-                ids.add(menu, id);
-                menu++;
-            } else {
-                ids.add(id);
-            }
-        }
-        setItems(c, ids);
-        sp.edit().putBoolean("tools_v92", true).apply();
-    }
-
-    /** Adds the v1.0.1 side switch once, keeping "#menu" last when present. */
-    static void ensureToolkit101(Context c) {
-        SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        if (sp.getBoolean("tools_v101", false)) return;
-        List<String> ids = items(c);
-        int menu = ids.indexOf("#menu");
-        for (String id : V101_ITEMS) {
-            if (ids.contains(id)) continue;
-            if (menu >= 0) {
-                ids.add(menu, id);
-                menu++;
-            } else {
-                ids.add(id);
-            }
-        }
-        setItems(c, ids);
-        sp.edit().putBoolean("tools_v101", true).apply();
-    }
-
-    /** Adds the v1.1.0 tools once, keeping "#menu" last when present. */
-    static void ensureToolkit110(Context c) {
-        SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        if (sp.getBoolean("tools_v110", false)) return;
-        List<String> ids = items(c);
-        int menu = ids.indexOf("#menu");
-        for (String id : V110_ITEMS) {
-            if (ids.contains(id)) continue;
-            if (menu >= 0) {
-                ids.add(menu, id);
-                menu++;
-            } else {
-                ids.add(id);
-            }
-        }
-        setItems(c, ids);
-        sp.edit().putBoolean("tools_v110", true).apply();
-    }
-
-    /** Adds the v1.2.0 tools once, keeping "#menu" last when present. */
-    static void ensureToolkit120(Context c) {
-        SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        if (sp.getBoolean("tools_v120", false)) return;
-        List<String> ids = items(c);
-        int menu = ids.indexOf("#menu");
-        for (String id : V120_ITEMS) {
-            if (ids.contains(id)) continue;
-            if (menu >= 0) {
-                ids.add(menu, id);
-                menu++;
-            } else {
-                ids.add(id);
-            }
-        }
-        setItems(c, ids);
-        sp.edit().putBoolean("tools_v120", true).apply();
-    }
-
-    /** Adds the late v1.2.0 tools once, keeping "#menu" last when present. */
-    static void ensureToolkit120b(Context c) {
-        SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        if (sp.getBoolean("tools_v120b", false)) return;
-        List<String> ids = items(c);
-        int menu = ids.indexOf("#menu");
-        for (String id : V120B_ITEMS) {
-            if (ids.contains(id)) continue;
-            if (menu >= 0) {
-                ids.add(menu, id);
-                menu++;
-            } else {
-                ids.add(id);
-            }
-        }
-        setItems(c, ids);
-        sp.edit().putBoolean("tools_v120b", true).apply();
+    static boolean isBuiltin(String id) {
+        for (String item : BUILTIN) if (item.equals(id)) return true;
+        return false;
     }
 
     /** True when the handle and dock sit on the left screen edge. */
@@ -344,13 +195,14 @@ final class Side {
                 .putInt("timer_min_" + index, Math.max(1, minutes)).apply();
     }
 
-    static int tally(Context c) {
-        return c.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt("tally", 0);
+    static String timerNote(Context c) {
+        return c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+                .getString("timer_note", "");
     }
 
-    static void setTally(Context c, int value) {
+    static void setTimerNote(Context c, String text) {
         c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
-                .putInt("tally", value).apply();
+                .putString("timer_note", text == null ? "" : text).apply();
     }
 
     static boolean caffeineOn(Context c) {

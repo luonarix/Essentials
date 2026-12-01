@@ -13,7 +13,7 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 
 - **Tác giả:** Nguyễn Nhật Minh Hoàng
 - **Nền tảng:** Android 7.0 (API 24) trở lên
-- **Phiên bản:** 1.3.0 — đánh số lại từ dòng 9.x (bản 10.0 cũ nay là 1.0.0)
+- **Phiên bản:** 1.4.0 — 27 công cụ, đánh số lại từ dòng 9.x (bản 10.0 cũ nay là 1.0.0)
 
 ---
 
@@ -31,29 +31,28 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 - **Nhấn giữ để đổi thứ tự**: giữ một tiện ích rồi kéo lên/xuống, thứ tự được
   lưu lại; nút **Sửa thanh bên** luôn ghim ở đáy menu, ngăn cách bằng một vạch
   ngang và đứng yên khi cuộn.
-- **Nhiều tab cùng lúc**: Ghi chú, Ghi chú nhanh, Âm lượng, Chụp màn hình,
-  Sửa thanh bên, Chi tiết ghi chú — xếp dọc trong cột cuộn được.
+- **Nhiều tab cùng lúc**: Ghi chú, Âm lượng, Chụp màn hình, Sửa thanh bên,
+  Chi tiết ghi chú — xếp dọc trong cột cuộn được.
 - Nút `×` chỉ đóng tab đó; nút menu của tab đang mở được **tô viền accent**.
 - Menu tự ẩn sau 12 giây khi không có tab nào mở.
 - Kính mờ 85%, khung accent 1dp trên mọi bề mặt, chuyển động trượt 220ms.
 
 ### Công cụ
 
+27 công cụ, chia theo nhóm:
+
 | Nhóm | Công cụ |
 |---|---|
 | Chụp ảnh | Chụp toàn màn hình, chọn vùng trên khung hình đóng băng, lưu vào thư viện ảnh — **không popup quyền** |
 | Âm thanh | Thanh âm lượng nhạc / chuông / báo thức; xoay vòng Chuông → Rung → Im lặng |
-| Hệ thống | Bảng nguồn, kéo rèm thông báo, Cài đặt nhanh, Back / Home / Đa nhiệm |
-| Tiện ích | Đèn pin, ghi chú nhanh, danh sách ghi chú, bấm giờ, quy đổi đơn vị |
-| Đo & ngẫu nhiên | Thước đo lưới dp/px, bộ đếm lượt, xúc xắc / đồng xu / số ngẫu nhiên |
+| Tiện ích | Đèn pin, ghi chú (soạn nhanh ngay trong tab), bấm giờ, quy đổi đơn vị |
+| Đo & ngẫu nhiên | Thước đo lưới dp/px, bộ đếm nhiều ô kèm xúc xắc / đồng xu / số ngẫu nhiên |
 | Văn bản | Lịch sử clipboard, đoạn văn mẫu ghim sẵn, mã QR offline từ văn bản |
 | Màn hình | HUD CPU / FPS / RAM / nhiệt độ, giữ sáng, khoá cảm ứng, soi màu Hex, màn hình đen |
-| Chiến đấu | Tâm ngắm ảo, 4 hẹn giờ song song, khoá độ sáng, khoá xoay, Không làm phiền |
+| Chiến đấu | Tâm ngắm ảo, 4 hẹn giờ song song (kèm lời nhắc khi hết giờ), khoá độ sáng, khoá xoay, Không làm phiền |
 | Tự động hoá | Tự động chạm một điểm, cảnh báo ngưỡng pin, ảnh tham chiếu nổi |
-| Bảo mật | Tạo mật khẩu mạnh, Base64, MD5, SHA-256, nhị phân / hex / ASCII / Caesar — hoàn toàn offline |
-| Thông báo | Đọc lại toast & thông báo nổi, nhắc nhanh bằng rung + thông báo |
-| Mạng & ghi chú | Mở nhanh cài đặt dữ liệu di động / điểm phát sóng, bảng nháp ghim |
-| Cày game | Bộ đếm phiên 3 chỉ số, bảng sát thương, đo nhịp BPM |
+| Bảo mật | Tạo mật khẩu mạnh bằng `SecureRandom` — hoàn toàn offline |
+| Ghi chú | Bảng nháp ghim nổi trên màn hình |
 | Giao diện | Ripple lan từ đúng toạ độ chạm, phản hồi nhún, cascade nội dung, animation màn hình |
 
 ### Công cụ mới trong v8.0
@@ -132,6 +131,23 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 - **Khung chọn vùng full màn hình**: ẩn thanh thông báo và thanh điều hướng
   trong lúc chọn, ảnh giữ đúng tỉ lệ (không còn bị xẹp), và vùng lưu khớp chính
   xác với khung đang nhìn.
+
+### Bản 1.4.0
+
+- **Gọn lại còn 27 công cụ**: bỏ 11 mục trùng chức năng với hệ thống hoặc ít
+  dùng — Back, Home, Đa nhiệm, Bảng nguồn, Kéo rèm thông báo, Cài đặt nhanh,
+  Dữ liệu di động, Điểm phát sóng, Bảng sát thương, Nhịp BPM và Đọc thông báo
+  nhanh. Danh sách thanh bên đã lưu được tự lọc bỏ các mục này.
+- **Gộp công cụ**: *Nhắc nhanh* nhập vào **Đa hẹn giờ** — thêm ô lời nhắc dùng
+  chung, nội dung hiện trong thông báo khi hết giờ. *Bộ đếm phiên cày* và
+  *Bộ đếm & xúc xắc* nhập thành một **Bộ đếm** nhiều ô, vẫn giữ xúc xắc / đồng
+  xu / số ngẫu nhiên. *Ghi chú nhanh* nhập vào **Ghi chú**: tab có sẵn ô soạn
+  mới, lưu xong là vào danh sách.
+- **Tab Mật khẩu & mã hoá → Tạo mật khẩu**: chỉ còn bộ sinh mật khẩu mạnh
+  (độ dài 8–64, tuỳ chọn ký tự đặc biệt, chép nhanh). Các ô Base64, MD5,
+  SHA-256, nhị phân / hex / ASCII và Caesar đã bỏ.
+- **Bớt quyền không cần thiết**: AccessibilityService không còn đọc sự kiện
+  thông báo, chỉ dùng để chụp màn hình.
 
 ### Bản 1.3.0
 
@@ -240,9 +256,9 @@ Các mục còn lại trong đợt này đã có công cụ tương đương nê
   Xuyên thấu để thao tác xuyên qua ảnh. Chỉnh độ mờ 20–100%, kích thước
   20–100% bề ngang; ảnh, vị trí và thiết lập được lưu lại.
 
-> Tự động chạm và Đọc thông báo nhanh cần bật **Trợ năng** cho Essentials
-> (dùng chung quyền với chụp màn hình). Cảnh báo pin và Nhắc nhanh cần quyền
-> **Rung**; Nhắc nhanh cần thêm quyền **Thông báo** để hiện thông báo hệ thống.
+> Tự động chạm cần bật **Trợ năng** cho Essentials (dùng chung quyền với
+> chụp màn hình). Cảnh báo pin cần quyền **Rung**; hẹn giờ và nhắc hẹn cần
+> thêm quyền **Thông báo** để hiện thông báo hệ thống.
 
 ### Quyền riêng tư
 
@@ -257,9 +273,8 @@ Các mục còn lại trong đợt này đã có công cụ tương đương nê
 - Android **7.0 (API 24)** trở lên.
 - Quyền **Hiển thị trên ứng dụng khác** (`SYSTEM_ALERT_WINDOW`).
 - Quyền thông báo (Android 13+) cho foreground service.
-- **Trợ năng (Accessibility)** — bật thủ công một lần, dùng cho:
-  chụp màn hình không popup, soi màu, và các thao tác
-  `GLOBAL_ACTION` (nguồn, rèm, cài đặt nhanh, back/home/recents).
+- **Trợ năng (Accessibility)** — bật thủ công một lần, dùng cho chụp màn hình
+  không popup và soi màu.
 - Quyền Camera chỉ khi dùng đèn pin.
 
 ## Cách dùng
@@ -291,7 +306,6 @@ Các mục còn lại trong đợt này đã có công cụ tương đương nê
 | `QrCode` | Bộ mã hoá QR thuần Java (byte mode, mức M, version 1–40) |
 | `Crosshair`, `CrosshairView` | Cấu hình và vẽ tâm ngắm overlay |
 | `RefImageActivity` | Chọn ảnh thư viện rồi chuyển URI về thanh bên |
-| `Peeker` | Bộ đệm vòng lưu toast / thông báo nổi do AccessibilityService bắt được |
 | `AboutActivity` | Màn hình giấy phép và bản quyền |
 | `NotesActivity`, `StopwatchActivity`, `ConverterActivity` | Công cụ toàn màn hình |
 | `Ui`, `TouchFade` | Màu/khung, layout helper, ripple và animation |
@@ -320,7 +334,6 @@ Yêu cầu: JDK 21, `aapt2` + `zipalign` (arm64 static), `d8.jar` + `apksigner.j
 - Cửa sổ `FLAG_SECURE` (ngân hàng, DRM) sẽ ra ảnh đen khi chụp / soi màu.
 - `takeScreenshot` cách nhau tối thiểu ~333ms.
 - Chế độ Im lặng có thể bị chính sách Không làm phiền chặn.
-- `GLOBAL_ACTION_POWER_DIALOG` không phải thiết bị nào cũng hỗ trợ.
 - Khoá cảm ứng chỉ chặn chạm của ứng dụng; cử chỉ thanh trạng thái / rèm của
   hệ thống vẫn hoạt động.
 - Cờ giữ sáng màn hình trên overlay có thể bị một số ROM bỏ qua.

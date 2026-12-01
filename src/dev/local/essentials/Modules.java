@@ -45,23 +45,16 @@ final class Modules {
 
     static int iconFor(String id) {
         if ("#torch".equals(id)) return R.drawable.ic_flash;
-        if ("#quicknote".equals(id)) return R.drawable.ic_edit;
         if ("#notes".equals(id)) return R.drawable.ic_note;
         if ("#timer".equals(id)) return R.drawable.ic_timer;
         if ("#convert".equals(id)) return R.drawable.ic_convert;
         if ("#shot".equals(id)) return R.drawable.ic_camera;
         if ("#volume".equals(id)) return R.drawable.ic_volume;
         if ("#hud".equals(id)) return R.drawable.ic_stats;
-        if ("#power".equals(id)) return R.drawable.ic_power;
-        if ("#notifications".equals(id)) return R.drawable.ic_bell;
-        if ("#quicksettings".equals(id)) return R.drawable.ic_quick;
         if ("#ringer".equals(id)) return R.drawable.ic_ringer;
         if ("#caffeine".equals(id)) return R.drawable.ic_caffeine;
         if ("#color".equals(id)) return R.drawable.ic_dropper;
         if ("#lock".equals(id)) return R.drawable.ic_lock;
-        if ("#back".equals(id)) return R.drawable.ic_back;
-        if ("#home".equals(id)) return R.drawable.ic_home;
-        if ("#recents".equals(id)) return R.drawable.ic_recents;
         if ("#ruler".equals(id)) return R.drawable.ic_ruler;
         if ("#tally".equals(id)) return R.drawable.ic_tally;
         if ("#clip".equals(id)) return R.drawable.ic_clip;
@@ -77,14 +70,7 @@ final class Modules {
         if ("#battery".equals(id)) return R.drawable.ic_battery_alert;
         if ("#refimage".equals(id)) return R.drawable.ic_refimage;
         if ("#side".equals(id)) return R.drawable.ic_side;
-        if ("#peeker".equals(id)) return R.drawable.ic_peeker;
-        if ("#data".equals(id)) return R.drawable.ic_data;
-        if ("#hotspot".equals(id)) return R.drawable.ic_hotspot;
         if ("#sticky".equals(id)) return R.drawable.ic_sticky;
-        if ("#toasttimer".equals(id)) return R.drawable.ic_toasttimer;
-        if ("#farm".equals(id)) return R.drawable.ic_farm;
-        if ("#dmgcalc".equals(id)) return R.drawable.ic_dmgcalc;
-        if ("#bpm".equals(id)) return R.drawable.ic_bpm;
         if ("#menu".equals(id)) return R.drawable.ic_settings;
         return R.drawable.ic_settings;
     }
