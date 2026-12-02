@@ -1425,8 +1425,21 @@ public class SidebarService extends Service {
             pill.setBackground(Ui.bg(Ui.ACCENT_SOFT, this, Ui.RADIUS_PILL));
             box.addView(pill, 0, new FrameLayout.LayoutParams(
                     dp(40), dp(40), Gravity.CENTER));
+            // Short colour bloom into the selected state, off with animations.
+            pill.setAlpha(0f);
+            pill.animate().alpha(1f).setDuration(anim(Ui.MOTION_BASE))
+                    .setInterpolator(Ui.standard()).start();
         } else if (old != null) {
-            box.removeView(old);
+            final View pill = old;
+            pill.animate().cancel();
+            pill.animate().alpha(0f).setDuration(anim(Ui.MOTION_FAST))
+                    .withEndAction(new Runnable() {
+                        public void run() {
+                            if (pill.getParent() instanceof ViewGroup) {
+                                ((ViewGroup) pill.getParent()).removeView(pill);
+                            }
+                        }
+                    }).start();
         }
     }
 
