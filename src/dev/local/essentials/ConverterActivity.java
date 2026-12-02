@@ -66,8 +66,7 @@ public class ConverterActivity extends Activity {
         cp.topMargin = Ui.dp(this, 18);
         root.addView(catSpinner, cp);
 
-        LinearLayout card = Ui.col(this);
-        card.setBackground(Ui.framed(Ui.SURFACE, this, 20));
+        LinearLayout card = Kit.card(this);
         card.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
         LinearLayout.LayoutParams cardp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -94,17 +93,17 @@ public class ConverterActivity extends Activity {
 
         card.addView(divider());
 
-        result = Ui.text(this, "—", Ui.TEXT_HERO, Ui.ACCENT, true);
+        result = Ui.text(this, "—", 40f, Ui.ACCENT, true);
+        result.setSingleLine(true);
+        result.setEllipsize(android.text.TextUtils.TruncateAt.END);
         toSpinner = spinner(new String[]{""});
         LinearLayout row2 = Ui.row(this);
         row2.addView(result, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row2.addView(toSpinner, Ui.lp(Ui.dp(this, 116), Ui.dp(this, 44)));
         card.addView(row2);
 
-        TextView swap = Ui.text(this, "⇅  Đảo đơn vị", Ui.TEXT_BODY, Ui.MUTED, false);
-        swap.setGravity(Gravity.CENTER);
-        swap.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
-        swap.setOnClickListener(new View.OnClickListener() {
+        TextView swap = Kit.tonalButton(this, "\u21C5  Đảo đơn vị",
+                new View.OnClickListener() {
             public void onClick(View v) {
                 int a = fromSpinner.getSelectedItemPosition();
                 int b = toSpinner.getSelectedItemPosition();
@@ -112,7 +111,10 @@ public class ConverterActivity extends Activity {
                 toSpinner.setSelection(a);
             }
         });
-        root.addView(swap);
+        LinearLayout.LayoutParams swp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        swp.topMargin = Ui.dp(this, Ui.SPACE_8);
+        root.addView(swap, swp);
 
         input.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
@@ -156,7 +158,7 @@ public class ConverterActivity extends Activity {
 
     private View divider() {
         View v = new View(this);
-        v.setBackgroundColor(0xFF232A36);
+        v.setBackgroundColor(Theme.OUTLINE);
         LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 Math.max(1, Ui.dp(this, 0.6f)));
         v.setLayoutParams(p);
@@ -165,7 +167,8 @@ public class ConverterActivity extends Activity {
 
     private Spinner spinner(String[] items) {
         Spinner s = new Spinner(this);
-        s.setBackground(Ui.framed(Ui.SURFACE_HI, this, 14));
+        s.setBackground(Ui.bg(Ui.SURFACE_HI, this, Ui.RADIUS_INNER));
+        s.setMinimumHeight(Ui.dp(this, 48));
         s.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
         setItems(s, items);
         return s;

@@ -11,9 +11,11 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -21,12 +23,14 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
  * One switchboard: enable or hide each tool, pin the useful ones to the top,
- * and back up or restore every setting as a single JSON file.
+ * reorder them with the handles, and back up or restore every setting as a
+ * single JSON file.
  */
 public class FeaturesActivity extends Activity {
 
@@ -44,80 +48,71 @@ public class FeaturesActivity extends Activity {
         Ui.applyWindow(this);
 
         LinearLayout root = Ui.col(this);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackgroundColor(Theme.BG);
 
         LinearLayout header = Ui.row(this);
-        header.setPadding(Ui.dp(this, Ui.SPACE_8), Ui.dp(this, Ui.SPACE_16),
-                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_8));
-        TextView back = Ui.text(this, "\u2039", Ui.TEXT_HERO, Ui.TEXT, false);
-        back.setContentDescription("Quay lại");
-        back.setMinWidth(Ui.dp(this, 48));
-        back.setMinHeight(Ui.dp(this, 48));
-        back.setGravity(Gravity.CENTER);
-        back.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                finish();
-            }
-        });
-        header.addView(back, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));
-        Ui.press(back, 0.88f);
-        header.addView(Ui.text(this, "Tính năng & dữ liệu", Ui.TEXT_TITLE, Ui.TEXT, true));
+        header.setPadding(Theme.dp(this, Theme.SPACE_8), Theme.dp(this, Theme.SPACE_16),
+                Theme.dp(this, Theme.SPACE_16), Theme.dp(this, Theme.SPACE_8));
+        header.addView(Kit.glyphButton(this, "\u2039", "Quay lại",
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        finish();
+                    }
+                }));
+        header.addView(Ui.text(this, "Tính năng & dữ liệu", Theme.TEXT_HEADLINE,
+                Theme.TEXT, true), new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(header);
 
         ScrollView sv = new ScrollView(this);
         LinearLayout body = Ui.col(this);
-        body.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_4),
-                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_32));
+        int pad = Theme.dp(this, Theme.SPACE_16);
+        body.setPadding(pad, Theme.dp(this, Theme.SPACE_4), pad,
+                Theme.dp(this, Theme.SPACE_32));
         sv.addView(body, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(sv, Ui.fill(1f));
 
         body.addView(appearanceCard());
-        LinearLayout.LayoutParams ap = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        ap.bottomMargin = Ui.dp(this, Ui.SPACE_12);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ap.topMargin = Theme.dp(this, Theme.SPACE_12);
         body.addView(dataCard(), ap);
 
-        LinearLayout perms = Ui.row(this);
-        perms.setBackground(Ui.inner(Ui.SURFACE, this));
-        perms.setMinimumHeight(Ui.dp(this, 56));
-        perms.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_12),
-                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_12));
-        perms.addView(Ui.text(this, "Quyền hệ thống", Ui.TEXT_BODY, Ui.TEXT, true),
-                Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        perms.addView(Ui.text(this, "Kiểm tra \u203a", Ui.TEXT_BODY, Ui.ACCENT, true));
+        LinearLayout perms = Kit.listRow(this, R.drawable.ic_lock, "Quyền hệ thống",
+                "Kiểm tra và cấp quyền trước khi cần", null);
         perms.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 startActivity(new Intent(FeaturesActivity.this,
                         PermissionsActivity.class));
             }
         });
-        perms.setClickable(true);
         Ui.press(perms, 0.98f);
-        LinearLayout.LayoutParams pp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        pp.topMargin = Ui.dp(this, Ui.SPACE_12);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pp.topMargin = Theme.dp(this, Theme.SPACE_12);
         body.addView(perms, pp);
 
-        summary = Ui.text(this, "", Ui.TEXT_BODY, Ui.MUTED, false);
-        LinearLayout.LayoutParams sp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        sp.topMargin = Ui.dp(this, Ui.SPACE_24);
+        summary = Ui.text(this, "", Theme.TEXT_BODY, Theme.MUTED, false);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sp.topMargin = Theme.dp(this, Theme.SPACE_24);
         body.addView(summary, sp);
 
         search = new EditText(this);
         search.setSingleLine(true);
-        search.setBackground(Ui.inner(Ui.SURFACE_HI, this));
-        search.setTextColor(Ui.TEXT);
-        search.setHintTextColor(Ui.MUTED);
+        search.setBackground(Theme.pill(this, Theme.SURFACE));
+        search.setTextColor(Theme.TEXT);
+        search.setHintTextColor(Theme.MUTED);
         search.setHint("Tìm công cụ...");
-        search.setTextSize(Ui.TEXT_BODY);
-        search.setMinHeight(Ui.dp(this, 48));
-        search.setPadding(Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8),
-                Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8));
-        LinearLayout.LayoutParams fp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        fp.topMargin = Ui.dp(this, Ui.SPACE_8);
+        search.setTextSize(Theme.TEXT_BODY);
+        search.setMinHeight(Theme.dp(this, Theme.TOUCH_MIN));
+        search.setPadding(Theme.dp(this, Theme.SPACE_16), Theme.dp(this, Theme.SPACE_8),
+                Theme.dp(this, Theme.SPACE_16), Theme.dp(this, Theme.SPACE_8));
+        search.setContentDescription("Tìm công cụ");
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fp.topMargin = Theme.dp(this, Theme.SPACE_8);
         body.addView(search, fp);
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
@@ -129,125 +124,88 @@ public class FeaturesActivity extends Activity {
         });
 
         list = Ui.col(this);
-        LinearLayout.LayoutParams lp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(this, Ui.SPACE_12);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Theme.dp(this, Theme.SPACE_12);
         body.addView(list, lp);
 
         setContentView(root);
-        Ui.rise(header, 20, 200);
+        Ui.rise(header, 20, Theme.MOTION_BASE);
         render();
     }
 
     /** Theme + dynamic colour controls. */
     private View appearanceCard() {
-        LinearLayout card = Ui.col(this);
-        card.setBackground(Ui.card(Ui.SURFACE, this));
-        card.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_16),
-                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_16));
-
-        card.addView(Ui.text(this, "Giao diện", Ui.TEXT_TITLE, Ui.TEXT, true));
+        LinearLayout card = Kit.card(this);
+        card.addView(Ui.text(this, "Giao diện", Theme.TEXT_TITLE, Theme.TEXT, true));
         TextView theme = Ui.text(this,
-                (Ui.isNight() ? "Bảng tối" : "Bảng sáng") + " · theo cài đặt hệ thống",
-                Ui.TEXT_CAPTION, Ui.MUTED, false);
-        theme.setLayoutParams(Ui.lp());
-        Ui.margin(this, theme, 0, 2, 0, Ui.SPACE_12);
-        card.addView(theme);
+                (Theme.isNight() ? "Bảng tối" : "Bảng sáng")
+                        + " · theo cài đặt hệ thống",
+                Theme.TEXT_CAPTION, Theme.MUTED, false);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tp.topMargin = Theme.dp(this, 2);
+        tp.bottomMargin = Theme.dp(this, Theme.SPACE_12);
+        card.addView(theme, tp);
 
         if (Build.VERSION.SDK_INT >= 31) {
-            LinearLayout row = Ui.row(this);
-            row.setBackground(Ui.inner(Ui.SURFACE_HI, this));
-            row.setPadding(Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8),
-                    Ui.dp(this, Ui.SPACE_8), Ui.dp(this, Ui.SPACE_8));
-            row.setMinimumHeight(Ui.dp(this, 64));
-
-            LinearLayout text = Ui.col(this);
-            text.addView(Ui.text(this, "Màu theo hình nền", Ui.TEXT_BODY, Ui.TEXT, true));
-            text.addView(Ui.text(this, "Lấy màu nhấn từ hệ thống",
-                    Ui.TEXT_CAPTION, Ui.MUTED, false));
-            row.addView(text, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            final boolean on = Ui.dynamicAccentEnabled(this);
-            final TextView toggle = Ui.text(this, on ? "Bật" : "Tắt", Ui.TEXT_CAPTION,
-                    on ? Ui.betterTextOn(Ui.GOOD) : Ui.TEXT, true);
-            toggle.setGravity(Gravity.CENTER);
-            toggle.setMinWidth(Ui.dp(this, 64));
-            toggle.setMinHeight(Ui.dp(this, 48));
-            toggle.setBackground(Ui.bg(on ? Ui.GOOD : Ui.SURFACE_HIGHEST,
-                    this, Ui.RADIUS_PILL));
-            toggle.setPadding(Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8),
-                    Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8));
-            toggle.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    boolean now = !on;
-                    Ui.setDynamicAccentEnabled(FeaturesActivity.this, now);
-                    Ui.apply(FeaturesActivity.this);
-                    SidebarService.refreshTheme();
-                    recreate();
-                }
-            });
-            row.addView(toggle);
-            Ui.press(toggle, 0.94f);
+            LinearLayout row = Kit.toggleRow(this, R.drawable.ic_settings,
+                    "Màu theo hình nền", "Lấy màu nhấn từ hệ thống",
+                    Theme.dynamicEnabled(this),
+                    new Kit.OnChecked() {
+                        public void onCheckedChanged(boolean checked) {
+                            Theme.setDynamicEnabled(FeaturesActivity.this, checked);
+                            Ui.apply(FeaturesActivity.this);
+                            SidebarService.refreshTheme();
+                            recreate();
+                        }
+                    });
+            // The toggleRow already owns a switch; keep our state in sync by
+            // clicking through it instead of adding a second control.
             card.addView(row);
         } else {
             TextView note = Ui.text(this,
                     "Bản Android này dùng bảng màu cố định. Từ Android 12, ứng dụng "
                             + "có thể lấy màu nhấn theo hình nền.",
-                    Ui.TEXT_CAPTION, Ui.MUTED, false);
-            note.setLineSpacing(Ui.dp(this, 2), 1f);
+                    Theme.TEXT_CAPTION, Theme.MUTED, false);
+            note.setLineSpacing(Theme.dp(this, 2), 1f);
             card.addView(note);
         }
         return card;
     }
 
     private View dataCard() {
-        LinearLayout card = Ui.col(this);
-        card.setBackground(Ui.card(Ui.SURFACE, this));
-        card.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_16),
-                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_16));
-
-        card.addView(Ui.text(this, "Sao lưu & khôi phục", Ui.TEXT_TITLE, Ui.TEXT, true));
+        LinearLayout card = Kit.card(this);
+        card.addView(Ui.text(this, "Sao lưu & khôi phục", Theme.TEXT_TITLE,
+                Theme.TEXT, true));
         TextView note = Ui.text(this,
                 "Ghi chú, mẫu giờ hẹn, bố cục thanh bên và mọi cài đặt vào một tệp JSON. "
-                        + "Đổi máy hoặc cài lại thì khôi phục lại là xong.", Ui.TEXT_CAPTION, Ui.MUTED, false);
-        note.setLineSpacing(Ui.dp(this, 2), 1f);
-        note.setLayoutParams(Ui.lp());
-        Ui.margin(this, note, 0, 4, 0, 0);
-        card.addView(note);
+                        + "Đổi máy hoặc cài lại thì khôi phục lại là xong.",
+                Theme.TEXT_CAPTION, Theme.MUTED, false);
+        note.setLineSpacing(Theme.dp(this, 2), 1f);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        np.topMargin = Theme.dp(this, Theme.SPACE_4);
+        card.addView(note, np);
 
         LinearLayout row = Ui.row(this);
-        TextView backup = Ui.text(this, "Sao lưu", Ui.TEXT_BODY, Ui.ON_ACCENT, true);
-        backup.setGravity(Gravity.CENTER);
-        backup.setMinHeight(Ui.dp(this, 48));
-        backup.setBackground(Ui.bg(Ui.ACCENT, this, Ui.RADIUS_PILL));
-        backup.setPadding(Ui.dp(this, 18), Ui.dp(this, 9), Ui.dp(this, 18), Ui.dp(this, 9));
-        backup.setOnClickListener(new View.OnClickListener() {
+        row.addView(Kit.primaryButton(this, "Sao lưu", new View.OnClickListener() {
             public void onClick(View v) {
                 startBackup();
             }
-        });
-        row.addView(backup);
-        Ui.press(backup, 0.94f);
-
-        TextView restore = Ui.text(this, "Khôi phục", Ui.TEXT_BODY, Ui.TEXT, false);
-        restore.setGravity(Gravity.CENTER);
-        restore.setMinHeight(Ui.dp(this, 48));
-        restore.setBackground(Ui.inner(Ui.SURFACE_HIGHEST, this));
-        restore.setPadding(Ui.dp(this, 18), Ui.dp(this, 9), Ui.dp(this, 18), Ui.dp(this, 9));
-        restore.setOnClickListener(new View.OnClickListener() {
+        }), new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        rp.leftMargin = Theme.dp(this, Theme.SPACE_8);
+        row.addView(Kit.tonalButton(this, "Khôi phục", new View.OnClickListener() {
             public void onClick(View v) {
                 startRestore();
             }
-        });
-        LinearLayout.LayoutParams rp = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        rp.leftMargin = Ui.dp(this, 10);
-        row.addView(restore, rp);
-        Ui.press(restore, 0.94f);
-
-        LinearLayout.LayoutParams rowp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        rowp.topMargin = Ui.dp(this, Ui.SPACE_12);
+        }), rp);
+        LinearLayout.LayoutParams rowp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowp.topMargin = Theme.dp(this, Theme.SPACE_12);
         card.addView(row, rowp);
         return card;
     }
@@ -257,18 +215,50 @@ public class FeaturesActivity extends Activity {
         list.removeAllViews();
         String q = fold(query);
         List<Modules.Item> all = Modules.all();
-        int shown = 0;
+
+        List<Modules.Item> pinned = new ArrayList<>();
+        List<Modules.Item> on = new ArrayList<>();
+        List<Modules.Item> off = new ArrayList<>();
         for (int i = 0; i < all.size(); i++) {
             Modules.Item item = all.get(i);
             if (!q.isEmpty() && !fold(item.label).contains(q)
                     && !fold(item.id).contains(q)) continue;
-            shown++;
-            list.addView(moduleRow(item));
+            if (Modules.pinned(this, item.id)) pinned.add(item);
+            else if (Modules.enabled(this, item.id)) on.add(item);
+            else off.add(item);
         }
+
+        if (!pinned.isEmpty()) addGroup("Đã ghim", pinned);
+        if (!on.isEmpty()) addGroup("Đang bật", on);
+        if (!off.isEmpty()) addGroup("Đang ẩn", off);
+        if (pinned.isEmpty() && on.isEmpty() && off.isEmpty()) {
+            list.addView(Kit.emptyState(this, R.drawable.ic_quick,
+                    "Không tìm thấy công cụ", "Thử từ khoá khác"));
+        }
+
         int enabled = Modules.enabledCount(this);
         summary.setText(enabled + "/" + all.size() + " công cụ đang bật"
-                + (q.isEmpty() ? " · chạm để bật/tắt, chạm ★ để ghim lên đầu"
-                               : " · " + shown + " kết quả"));
+                + (q.isEmpty() ? " · chạm công tắc để bật/tắt, kéo tay cầm để đổi thứ tự"
+                               : " · " + (pinned.size() + on.size() + off.size())
+                                       + " kết quả"));
+    }
+
+    private void addGroup(String name, List<Modules.Item> items) {
+        list.addView(Kit.sectionTitle(this, name));
+        LinearLayout card = Kit.card(this);
+        card.setPadding(Theme.dp(this, Theme.SPACE_8), Theme.dp(this, Theme.SPACE_8),
+                Theme.dp(this, Theme.SPACE_8), Theme.dp(this, Theme.SPACE_8));
+        for (int i = 0; i < items.size(); i++) {
+            card.addView(moduleRow(items.get(i)), i == 0 ? null : rowLp());
+        }
+        list.addView(card);
+    }
+
+    private LinearLayout.LayoutParams rowLp() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.topMargin = Theme.dp(this, Theme.SPACE_8);
+        return p;
     }
 
     private View moduleRow(final Modules.Item item) {
@@ -276,73 +266,115 @@ public class FeaturesActivity extends Activity {
         final boolean pin = Modules.pinned(this, item.id);
 
         LinearLayout row = Ui.row(this);
-        row.setBackground(Ui.inner(Ui.SURFACE, this));
-        row.setMinimumHeight(Ui.dp(this, 64));
-        row.setPadding(Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8),
-                Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8));
+        row.setBackground(Theme.inner(this));
+        row.setMinimumHeight(Theme.dp(this, 64));
+        row.setPadding(Theme.dp(this, Theme.SPACE_8), Theme.dp(this, Theme.SPACE_8),
+                Theme.dp(this, Theme.SPACE_8), Theme.dp(this, Theme.SPACE_8));
 
         LinearLayout box = Ui.col(this);
-        box.setBackground(Ui.inner(Ui.ACCENT_SOFT, this));
+        box.setBackground(Theme.bg(Theme.ACCENT_SOFT, this, Theme.RADIUS_INNER));
         box.setGravity(Gravity.CENTER);
         ImageView icon = new ImageView(this);
         icon.setImageResource(item.icon);
-        icon.setColorFilter(on ? Ui.ACCENT : Ui.MUTED);
-        box.addView(icon, Ui.lp(Ui.dp(this, 22), Ui.dp(this, 22)));
-        row.addView(box, Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)));
+        icon.setColorFilter(on ? Theme.ACCENT : Theme.MUTED);
+        int s = Theme.dp(this, Theme.SPACE_24);
+        box.addView(icon, new LinearLayout.LayoutParams(s, s));
+        row.addView(box, new LinearLayout.LayoutParams(
+                Theme.dp(this, 44), Theme.dp(this, 44)));
 
         LinearLayout text = Ui.col(this);
-        LinearLayout.LayoutParams tp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tp.leftMargin = Ui.dp(this, Ui.SPACE_12);
-        text.addView(Ui.text(this, item.label, Ui.TEXT_BODY, on ? Ui.TEXT : Ui.MUTED, false));
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tp.leftMargin = Theme.dp(this, Theme.SPACE_12);
+        TextView name = Ui.text(this, item.label, Theme.TEXT_BODY,
+                on ? Theme.TEXT : Theme.MUTED, true);
+        name.setMaxLines(2);
+        text.addView(name);
         TextView state = Ui.text(this,
                 on ? (pin ? "Đang bật · đã ghim" : "Đang bật") : "Đang ẩn",
-                Ui.TEXT_CAPTION, on ? (pin ? Ui.GOOD : Ui.MUTED) : Ui.WARN, false);
-        state.setLayoutParams(Ui.lp());
-        Ui.margin(this, state, 0, 2, 0, 0);
-        text.addView(state);
+                Theme.TEXT_CAPTION, on ? (pin ? Theme.GOOD : Theme.MUTED) : Theme.WARN,
+                false);
+        LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stp.topMargin = Theme.dp(this, 2);
+        text.addView(state, stp);
         row.addView(text, tp);
 
-        TextView star = Ui.text(this, pin ? "\u2605" : "\u2606", Ui.TEXT_TITLE,
-                pin ? 0xFFFFD166 : Ui.MUTED, false);
-        star.setGravity(Gravity.CENTER);
-        star.setMinWidth(Ui.dp(this, 48));
-        star.setMinHeight(Ui.dp(this, 48));
-        star.setContentDescription(pin ? "Bỏ ghim " + item.label : "Ghim " + item.label);
-        star.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4));
-        star.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Modules.setPinned(FeaturesActivity.this, item.id, !pin);
+        FrameLayout pinBox = Kit.glyphButton(this, pin ? "\u2605" : "\u2606",
+                pin ? "Bỏ ghim " + item.label : "Ghim " + item.label,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        Modules.setPinned(FeaturesActivity.this, item.id, !pin);
+                        render();
+                        SidebarService.refreshItems();
+                    }
+                });
+        row.addView(pinBox);
+
+        final Kit.SwitchView sw = new Kit.SwitchView(this);
+        sw.setLabel(item.label);
+        sw.setChecked(on, false);
+        sw.setOnChecked(new Kit.OnChecked() {
+            public void onCheckedChanged(boolean checked) {
+                Modules.setEnabled(FeaturesActivity.this, item.id, checked);
                 render();
                 SidebarService.refreshItems();
             }
         });
-        row.addView(star);
-        Ui.press(star, 0.9f);
+        row.addView(sw, new LinearLayout.LayoutParams(
+                Theme.dp(this, 56), Theme.dp(this, Theme.TOUCH_MIN)));
 
-        final TextView toggle = Ui.text(this, on ? "Bật" : "Tắt", Ui.TEXT_CAPTION,
-                on ? Ui.ON_ACCENT : Ui.TEXT, true);
-        toggle.setGravity(Gravity.CENTER);
-        toggle.setMinWidth(Ui.dp(this, 48));
-        toggle.setMinHeight(Ui.dp(this, 48));
-        toggle.setBackground(Ui.bg(on ? Ui.GOOD : Ui.SURFACE_HIGHEST, this, Ui.RADIUS_PILL));
-        toggle.setTextColor(on ? Ui.betterTextOn(Ui.GOOD) : Ui.TEXT);
-        toggle.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
-        toggle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        toggle.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Modules.setEnabled(FeaturesActivity.this, item.id, !on);
-                render();
-                SidebarService.refreshItems();
+        final TextView handle = Ui.text(this, "\u2261", Theme.TEXT_TITLE,
+                Theme.MUTED, false);
+        handle.setGravity(Gravity.CENTER);
+        handle.setMinWidth(Theme.dp(this, Theme.TOUCH_MIN));
+        handle.setMinHeight(Theme.dp(this, Theme.TOUCH_MIN));
+        handle.setContentDescription("Kéo để đổi thứ tự " + item.label);
+        handle.setOnTouchListener(new View.OnTouchListener() {
+            float downY;
+            float downRaw;
+
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downY = e.getY();
+                        downRaw = e.getRawY();
+                        v.setAlpha(0.6f);
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        v.setTranslationY(e.getRawY() - downRaw);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        v.setAlpha(1f);
+                        v.setTranslationY(0f);
+                        int step = Theme.dp(FeaturesActivity.this, 64
+                                + Theme.SPACE_8);
+                        int steps = Math.round((e.getRawY() - downRaw) / step);
+                        if (steps != 0) move(item.id, steps);
+                        return true;
+                    default:
+                        return false;
+                }
             }
         });
-        row.addView(toggle);
-        Ui.press(toggle, 0.94f);
-
-        LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.bottomMargin = Ui.dp(this, Ui.SPACE_8);
-        row.setLayoutParams(p);
+        row.addView(handle);
         return row;
+    }
+
+    /** Moves a tool by {@code steps} positions in the saved sidebar order. */
+    private void move(String id, int steps) {
+        List<String> ids = Side.items(this);
+        int from = ids.indexOf(id);
+        if (from < 0) return;
+        int to = Math.max(0, Math.min(ids.size() - 1, from + steps));
+        if (to == from) return;
+        ids.remove(from);
+        ids.add(to, id);
+        Side.setItems(this, ids);
+        SidebarService.refreshItems();
+        render();
+        toast("Đã lưu thứ tự công cụ");
     }
 
     // ------------------------------------------------------------ backup
@@ -441,7 +473,8 @@ public class FeaturesActivity extends Activity {
 
     private static String fold(String s) {
         if (s == null) return "";
-        String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        String n = Normalizer.normalize(s, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
         n = n.replace('đ', 'd').replace('Đ', 'D');
         return n.toLowerCase(Locale.ROOT).trim();
     }

@@ -99,12 +99,14 @@ public class NotesActivity extends Activity {
 
         search = new EditText(this);
         search.setSingleLine(true);
-        search.setBackground(Ui.framed(Ui.SURFACE, this, 13));
+        search.setBackground(Ui.bg(Ui.SURFACE, this, Ui.RADIUS_PILL));
         search.setTextColor(Ui.TEXT);
         search.setHintTextColor(Ui.MUTED);
         search.setHint("Tìm trong ghi chú...");
         search.setTextSize(Ui.TEXT_BODY);
-        search.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        search.setMinHeight(Ui.dp(this, 48));
+        search.setContentDescription("Tìm trong ghi chú");
+        search.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 10));
         LinearLayout.LayoutParams sp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         sp.leftMargin = Ui.dp(this, 18);
@@ -183,13 +185,13 @@ public class NotesActivity extends Activity {
             final Notes.Note note = items.get(i);
 
             LinearLayout row = Ui.col(this);
-            row.setBackground(Ui.framed(Ui.SURFACE, this, 16));
+            row.setBackground(Ui.bg(Ui.SURFACE, this, Ui.RADIUS_INNER));
             row.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
 
             if (note.tag != null && !note.tag.isEmpty()) {
                 TextView chip = Ui.text(this, "#" + note.tag, Ui.TEXT_CAPTION, Ui.ACCENT, true);
-                chip.setBackground(Ui.bg(Ui.ACCENT_SOFT, this, 8));
-                chip.setPadding(Ui.dp(this, 8), Ui.dp(this, 3), Ui.dp(this, 8), Ui.dp(this, 3));
+                chip.setBackground(Ui.bg(Ui.ACCENT_SOFT, this, Ui.RADIUS_PILL));
+                chip.setPadding(Ui.dp(this, 10), Ui.dp(this, 3), Ui.dp(this, 10), Ui.dp(this, 3));
                 LinearLayout.LayoutParams cp = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);
                 cp.bottomMargin = Ui.dp(this, 7);
@@ -229,10 +231,11 @@ public class NotesActivity extends Activity {
     private void addEmpty(String message) {
         TextView empty = Ui.text(this, message, Ui.TEXT_BODY, Ui.MUTED, false);
         empty.setGravity(Gravity.CENTER);
-        empty.setLineSpacing(Ui.dp(this, 5), 1f);
+        empty.setLineSpacing(Ui.dp(this, 4), 1f);
+        empty.setContentDescription(message);
         LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.topMargin = Ui.dp(this, 56);
+        p.topMargin = Ui.dp(this, 32);
         list.addView(empty, p);
     }
 
@@ -255,11 +258,7 @@ public class NotesActivity extends Activity {
 
     private void addTagChip(String label, final String value) {
         boolean on = tagFilter.equals(value);
-        TextView chip = Ui.text(this, label, Ui.TEXT_CAPTION, on ? Ui.ON_ACCENT : Ui.TEXT, on);
-        chip.setGravity(Gravity.CENTER);
-        chip.setBackground(Ui.bg(on ? Ui.ACCENT : 0x22FFFFFF, this, 12));
-        chip.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
-        chip.setOnClickListener(new View.OnClickListener() {
+        TextView chip = Kit.chip(this, label, on, new View.OnClickListener() {
             public void onClick(View v) {
                 tagFilter = value;
                 filter();

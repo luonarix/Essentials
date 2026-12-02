@@ -59,7 +59,7 @@ public class StopwatchActivity extends Activity {
         header.addView(Ui.text(this, "Bấm giờ", Ui.TEXT_HERO, Ui.TEXT, true));
         root.addView(header);
 
-        display = Ui.text(this, fmt(0), Ui.TEXT_DISPLAY, Ui.TEXT, true);
+        display = Ui.text(this, fmt(0), 44f, Ui.TEXT, true);
         display.setGravity(Gravity.CENTER);
         display.setTypeface(android.graphics.Typeface.MONOSPACE);
         display.setLetterSpacing(0.02f);
@@ -79,10 +79,7 @@ public class StopwatchActivity extends Activity {
         bp.leftMargin = Ui.dp(this, 18);
         bp.rightMargin = Ui.dp(this, 18);
 
-        primary = Ui.text(this, "Bắt đầu", Ui.TEXT_TITLE, Ui.ON_ACCENT, true);
-        primary.setGravity(Gravity.CENTER);
-        primary.setBackground(Ui.bg(Ui.ACCENT, this, 16));
-        primary.setOnClickListener(new View.OnClickListener() {
+        primary = Kit.primaryButton(this, "Bắt đầu", new View.OnClickListener() {
             public void onClick(View v) {
                 toggle();
             }
@@ -90,10 +87,7 @@ public class StopwatchActivity extends Activity {
         buttons.addView(primary, Ui.lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.4f));
         Ui.press(primary);
 
-        TextView reset = Ui.text(this, "Đặt lại", Ui.TEXT_TITLE, Ui.TEXT, false);
-        reset.setGravity(Gravity.CENTER);
-        reset.setBackground(Ui.framed(Ui.SURFACE, this, 16));
-        reset.setOnClickListener(new View.OnClickListener() {
+        TextView reset = Kit.tonalButton(this, "Đặt lại", new View.OnClickListener() {
             public void onClick(View v) {
                 reset();
             }
@@ -105,10 +99,7 @@ public class StopwatchActivity extends Activity {
 
         root.addView(buttons, bp);
 
-        TextView lap = Ui.text(this, "Ghi lap", Ui.TEXT_BODY, Ui.TEXT, false);
-        lap.setGravity(Gravity.CENTER);
-        lap.setBackground(Ui.framed(Ui.SURFACE, this, 14));
-        lap.setOnClickListener(new View.OnClickListener() {
+        TextView lap = Kit.tonalButton(this, "Ghi lap", new View.OnClickListener() {
             public void onClick(View v) {
                 addLap();
             }
@@ -188,7 +179,7 @@ public class StopwatchActivity extends Activity {
         row.addView(Ui.text(this, fmt(now), Ui.TEXT_BODY, Ui.TEXT, true));
 
         View divider = new View(this);
-        divider.setBackgroundColor(0xFF232A36);
+        divider.setBackgroundColor(Theme.OUTLINE);
 
         LinearLayout holder = Ui.col(this);
         holder.addView(row, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,

@@ -174,50 +174,33 @@ public class PermissionsActivity extends Activity {
     }
 
     private void add(int iconRes, String title, String desc, boolean granted,
-                     View.OnClickListener click) {
-        LinearLayout row = Ui.row(this);
-        row.setBackground(Ui.inner(Ui.SURFACE, this));
-        row.setMinimumHeight(Ui.dp(this, 64));
-        row.setPadding(Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8),
-                Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8));
+                     final View.OnClickListener click) {
+        LinearLayout action = Ui.col(this);
+        action.setGravity(Gravity.CENTER);
+        action.addView(Kit.chip(this, granted ? "Đã cấp" : "Chưa cấp", granted, null));
 
-        LinearLayout box = Ui.col(this);
-        box.setBackground(Ui.inner(Ui.ACCENT_SOFT, this));
-        box.setGravity(Gravity.CENTER);
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(iconRes);
-        icon.setColorFilter(Ui.ACCENT);
-        box.addView(icon, Ui.lp(Ui.dp(this, 22), Ui.dp(this, 22)));
-        row.addView(box, Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)));
+        if (!granted) {
+            TextView grant = Kit.tonalButton(this, "Cấp", new View.OnClickListener() {
+                public void onClick(View v) {
+                    click.onClick(v);
+                }
+            });
+            grant.setMinWidth(Theme.dp(this, 72));
+            LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            gp.topMargin = Theme.dp(this, Theme.SPACE_4);
+            action.addView(grant, gp);
+        }
 
-        LinearLayout text = Ui.col(this);
-        LinearLayout.LayoutParams tp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tp.leftMargin = Ui.dp(this, Ui.SPACE_12);
-        text.addView(Ui.text(this, title, Ui.TEXT_BODY, Ui.TEXT, true));
-        TextView d = Ui.text(this, desc, Ui.TEXT_CAPTION, Ui.MUTED, false);
-        d.setLayoutParams(Ui.lp());
-        Ui.margin(this, d, 0, 3, 0, 0);
-        d.setLineSpacing(Ui.dp(this, 2), 1f);
-        text.addView(d);
-        row.addView(text, tp);
-
-        TextView pill = Ui.text(this, granted ? "Đã cấp" : "Chưa cấp", Ui.TEXT_CAPTION,
-                granted ? Ui.ON_ACCENT : Ui.TEXT, true);
-        pill.setGravity(Gravity.CENTER);
-        pill.setMinWidth(Ui.dp(this, 48));
-        pill.setMinHeight(Ui.dp(this, 48));
-        pill.setBackground(Ui.bg(granted ? Ui.GOOD : Ui.SURFACE_HIGHEST,
-                this, Ui.RADIUS_PILL));
-        pill.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
-        row.addView(pill);
-
+        LinearLayout row = Kit.listRow(this, iconRes, title, desc, action);
         row.setOnClickListener(click);
         row.setClickable(true);
         Ui.press(row, 0.98f);
 
-        LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.bottomMargin = Ui.dp(this, Ui.SPACE_8);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.bottomMargin = Theme.dp(this, Theme.SPACE_8);
         list.addView(row, p);
     }
 

@@ -38,6 +38,31 @@ final class Side {
             "Menu đầy đủ"
     };
 
+    /** Tool groups used by the home screen and search, in display order. */
+    static final String[] GROUP_NAMES = {
+            "Chụp & ghi", "Âm thanh", "Màn hình", "Hẹn giờ & đếm",
+            "Văn bản & mã", "Nâng cao"
+    };
+
+    static final String[][] GROUP_IDS = {
+            {"#shot", "#ruler", "#color", "#black", "#refimage"},
+            {"#volume", "#ringer", "#dnd"},
+            {"#caffeine", "#brightness", "#rotate", "#hud", "#crosshair"},
+            {"#timers", "#tally"},
+            {"#clip", "#qr", "#secure", "#sticky"},
+            {"#lock", "#autoclick", "#battery", "#side"}
+    };
+
+    /** Group label for a tool id, or "Khác" when it is not in a group. */
+    static String groupOf(String id) {
+        for (int i = 0; i < GROUP_IDS.length; i++) {
+            for (int j = 0; j < GROUP_IDS[i].length; j++) {
+                if (GROUP_IDS[i][j].equals(id)) return GROUP_NAMES[i];
+            }
+        }
+        return "Khác";
+    }
+
     private Side() {}
 
     static List<String> items(Context c) {
