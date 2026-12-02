@@ -272,6 +272,7 @@ public class SidebarService extends Service {
             if (Side.hudOn(this)) addHud(false);
             if (Crosshair.enabled(this)) addCrosshair(false);
             registerBatteryMonitor();
+            registerScreenMonitor();
             if (refPrefs().getBoolean("on", false)) showReference(false);
             if (stickyPrefs().getBoolean("on", false)) showSticky(false);
         }
@@ -317,6 +318,7 @@ public class SidebarService extends Service {
         if (w == lastConfigW && h == lastConfigH) return;
         lastConfigW = w;
         lastConfigH = h;
+        if (autoRunning) stopAuto(true);
         resetSidebar();
     }
 
@@ -375,6 +377,7 @@ public class SidebarService extends Service {
         saveStickyText();
         removeStickyWindow();
         unregisterBatteryMonitor();
+        unregisterScreenMonitor();
         removeAutoPicker(autoPickRoot);
         removeReferenceWindow();
         removeTouchLock(false);
@@ -474,6 +477,9 @@ public class SidebarService extends Service {
     // ------------------------------------------------------------ capture hooks
 
     private void hideHandleForCapture() {
+        // Full-screen overlays own the screen from here: a running auto click
+        // would keep tapping coordinates the user can no longer see.
+        if (autoRunning) stopAuto(true);
         handler.removeCallbacksAndMessages(null);
         hideNow();
         handler.removeCallbacksAndMessages(null);
@@ -507,10 +513,20 @@ public class SidebarService extends Service {
             toast("Không tạo lại được thanh bên");
             return;
         }
-        if (hudView != null) hudView.setVisibility(View.VISIBLE);
+        if (hudView != null) {
+            hudView.setVisibility(View.VISIBLE);
+            resumeHudTick();
+        }
         applyKeepAwake(keepAwake);
         scheduleTuck();
         restartTimerTick();
+    }
+
+    /** Re-arms the HUD refresh after the handler queue was wiped. */
+    private void resumeHudTick() {
+        if (hudView == null) return;
+        handler.removeCallbacks(hudTick);
+        hudTick.run();
     }
 
     // ------------------------------------------------------------ notification
@@ -4118,6 +4134,28 @@ public class SidebarService extends Service {
         }
     }
 
+    /**
+     * Copies a generated password without keeping it anywhere: no clipboard
+     * history, and on Android 13+ the clip is marked so the system hides its
+     * preview. Backups only contain prefs, so nothing is written to them.
+     */
+    private void copySensitiveToClipboard(String text) {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm == null) throw new IllegalStateException();
+            ClipData clip = ClipData.newPlainText("Mật khẩu", text);
+            if (Build.VERSION.SDK_INT >= 33) {
+                android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                clip.getDescription().setExtras(extras);
+            }
+            cm.setPrimaryClip(clip);
+            toast("Đã chép mật khẩu");
+        } catch (Exception e) {
+            toast("Không chép được");
+        }
+    }
+
     private String readClipboard() {
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -5566,7 +5604,9 @@ public class SidebarService extends Service {
         copyPass.setPadding(dp(10), dp(9), dp(10), dp(9));
         copyPass.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                if (password.getText().length() > 0) copyToClipboard(password.getText().toString());
+                if (password.getText().length() > 0) {
+                    copySensitiveToClipboard(password.getText().toString());
+                }
             }
         });
         passActions.addView(renew, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -5815,6 +5855,42 @@ public class SidebarService extends Service {
         } catch (Exception ignored) {
         }
         batteryReceiver = null;
+    }
+
+    // ------------------------------------------------------------ screen state
+
+    private BroadcastReceiver screenReceiver;
+
+    /** Stops auto click when the screen turns off: taps would else queue up
+     *  at coordinates that no longer mean anything when it comes back. */
+    private void registerScreenMonitor() {
+        if (screenReceiver != null) return;
+        screenReceiver = new BroadcastReceiver() {
+            public void onReceive(Context c, Intent i) {
+                if (i == null || !Intent.ACTION_SCREEN_OFF.equals(i.getAction())) return;
+                if (autoRunning) stopAuto(true);
+                handler.removeCallbacks(autoClickTick);
+            }
+        };
+        try {
+            IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(screenReceiver, f, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(screenReceiver, f);
+            }
+        } catch (Exception e) {
+            screenReceiver = null;
+        }
+    }
+
+    private void unregisterScreenMonitor() {
+        if (screenReceiver == null) return;
+        try {
+            unregisterReceiver(screenReceiver);
+        } catch (Exception ignored) {
+        }
+        screenReceiver = null;
     }
 
     // ------------------------------------------------------------ floating reference image
