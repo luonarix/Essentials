@@ -330,8 +330,14 @@ public class SidebarService extends Service {
         lastConfigFont = font;
         lastConfigDensity = dpi;
         if (autoRunning) stopAuto(true);
+        FrameMeter.begin(this, "rotate");
         applyPalette();
         resetSidebar();
+        handler.postDelayed(new Runnable() {
+            public void run() {
+                FrameMeter.end("rotate");
+            }
+        }, 450);
     }
 
     /** Recomputes every overlay colour from the current Ui palette. */
@@ -776,6 +782,7 @@ public class SidebarService extends Service {
                 ? Math.max(0, (tuckBarPx() - dp(HANDLE_CHEVRON_DP)) / 2)
                 : dp(HANDLE_CHEVRON_MARGIN_DP);
 
+        FrameMeter.begin(this, "handle");
         handleAnim = ValueAnimator.ofFloat(0f, 1f);
         handleAnim.setDuration(anim(Ui.MOTION_SLOW));
         handleAnim.setInterpolator(Ui.emphasizedDecelerate());
@@ -817,6 +824,12 @@ public class SidebarService extends Service {
                     wm.updateViewLayout(handle, handleParams);
                 } catch (Exception ignored) {
                 }
+            }
+        });
+        handleAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator a) {
+                FrameMeter.end("handle");
             }
         });
         handleAnim.start();
@@ -1131,6 +1144,7 @@ public class SidebarService extends Service {
                 : widthPx + dp(right ? PANEL_INSET_DP : EDGE_INSET_DP);
         card.setAlpha(1f);
         card.setTranslationX(right ? travel : -travel);
+        FrameMeter.begin(this, "dock_open");
         final FrameLayout.LayoutParams cpRef = cp;
         card.post(new Runnable() {
             public void run() {
@@ -1147,6 +1161,11 @@ public class SidebarService extends Service {
                         .translationX(0f)
                         .setDuration(anim(ANIM_MS))
                         .setInterpolator(Ui.emphasizedDecelerate())
+                        .withEndAction(new Runnable() {
+                            public void run() {
+                                FrameMeter.end("dock_open");
+                            }
+                        })
                         .start();
                 if (card instanceof ViewGroup) {
                     Ui.stagger((ViewGroup) card, 50, 20);
@@ -1179,6 +1198,7 @@ public class SidebarService extends Service {
         panelOpen = false;
         setHandleOpen(false);
         panelKind = KIND_NONE;
+        FrameMeter.begin(this, "dock_close");
 
         if (dockScroll != null) {
             dockScroll.animate().alpha(0f)
@@ -1219,6 +1239,7 @@ public class SidebarService extends Service {
             } catch (Exception ignored) {
             }
         }
+        FrameMeter.end("dock_close");
         panel = null;
         panelCard = null;
         panelOpen = false;
@@ -1295,9 +1316,15 @@ public class SidebarService extends Service {
         paintTabButton(key, true);
         handler.removeCallbacks(autoHide);
 
+        FrameMeter.begin(this, "tab_open");
         card.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f)
                 .setDuration(anim(TAB_ANIM_MS))
                 .setInterpolator(Ui.emphasizedDecelerate())
+                .withEndAction(new Runnable() {
+                    public void run() {
+                        FrameMeter.end("tab_open");
+                    }
+                })
                 .start();
 
         // Tabs with text fields need a focusable window before the first tap,
@@ -1356,6 +1383,7 @@ public class SidebarService extends Service {
             ValueAnimator out = ValueAnimator.ofFloat(0f, 1f);
             out.setDuration(anim(TAB_ANIM_MS));
             out.setInterpolator(Ui.standard());
+            FrameMeter.begin(this, "tab_close");
             out.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
                 public void onAnimationUpdate(ValueAnimator a) {
                     if (dockTabs == null) return;
@@ -1373,6 +1401,7 @@ public class SidebarService extends Service {
             out.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator a) {
+                    FrameMeter.end("tab_close");
                     // Reset to zero in the same frame the card is removed:
                     // layout repositions them to exactly that spot, so no jump.
                     if (dockTabs != null) dockTabs.removeView(card);

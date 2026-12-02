@@ -37,6 +37,7 @@ public class StopwatchActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         Ui.applyWindow(this);
+        FrameMeter.begin(this, "stopwatch_open");
 
         LinearLayout root = Ui.col(this);
         root.setBackgroundColor(Ui.BG);
@@ -120,6 +121,11 @@ public class StopwatchActivity extends Activity {
         root.addView(sv, Ui.fill(1f));
 
         setContentView(root);
+        root.postDelayed(new Runnable() {
+            public void run() {
+                FrameMeter.end("stopwatch_open");
+            }
+        }, 380);
 
         // entrance: header, then the time read-out pops in, then the controls
         Ui.rise(header, 20, 200);

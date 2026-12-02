@@ -53,6 +53,7 @@
         <activity android:name=".FeaturesActivity" android:exported="false" />
         <activity android:name=".PermissionsActivity" android:exported="false" />
         <activity android:name=".GalleryActivity" android:exported="false" />
+        <activity android:name=".DevToolsActivity" android:exported="false" />
         <activity android:name=".SearchActivity" android:exported="false" />
         <activity
             android:name=".ShortcutActivity"

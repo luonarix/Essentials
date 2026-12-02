@@ -49,12 +49,12 @@ public class AboutActivity extends Activity {
         // Hidden entry point to the component gallery: long-press the version.
         app.setOnLongClickListener(new View.OnLongClickListener() {
             public boolean onLongClick(View v) {
-                startActivity(new Intent(AboutActivity.this, GalleryActivity.class));
+                startActivity(new Intent(AboutActivity.this, DevToolsActivity.class));
                 return true;
             }
         });
         app.setContentDescription("Essentials " + version()
-                + ". Giữ lâu để mở thư viện thành phần.");
+                + ". Giữ lâu để mở công cụ đo khung hình.");
 
         TextView copyright = Ui.text(this,
                 "\u00a9 2026 Nguyễn Nhật Minh Hoàng\nAll rights reserved",
