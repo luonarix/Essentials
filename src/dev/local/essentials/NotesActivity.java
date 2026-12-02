@@ -44,6 +44,7 @@ public class NotesActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Ui.applyWindow(this);
 
         LinearLayout root = Ui.col(this);
         root.setBackgroundColor(Ui.BG);
@@ -51,7 +52,7 @@ public class NotesActivity extends Activity {
         LinearLayout header = Ui.row(this);
         header.setPadding(Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 8));
 
-        TextView back = Ui.text(this, "\u2039", 30, Ui.TEXT, false);
+        TextView back = Ui.text(this, "\u2039", Ui.TEXT_HERO, Ui.TEXT, false);
         back.setContentDescription("Quay lại");
         back.setMinWidth(Ui.dp(this, 48));
         back.setMinHeight(Ui.dp(this, 48));
@@ -66,14 +67,14 @@ public class NotesActivity extends Activity {
 
         LinearLayout titles = Ui.col(this);
         titles.setPadding(Ui.dp(this, 4), 0, 0, 0);
-        titles.addView(Ui.text(this, "Ghi chú", 22, Ui.TEXT, true));
-        counter = Ui.text(this, "", 12, Ui.MUTED, false);
+        titles.addView(Ui.text(this, "Ghi chú", Ui.TEXT_HERO, Ui.TEXT, true));
+        counter = Ui.text(this, "", Ui.TEXT_CAPTION, Ui.MUTED, false);
         counter.setLayoutParams(Ui.lp());
         Ui.margin(this, counter, 0, 3, 0, 0);
         titles.addView(counter);
         header.addView(titles, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView export = Ui.text(this, "Xuất", 12, Ui.ACCENT, true);
+        TextView export = Ui.text(this, "Xuất", Ui.TEXT_CAPTION, Ui.ACCENT, true);
         export.setGravity(Gravity.CENTER);
         export.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
         export.setOnClickListener(new View.OnClickListener() {
@@ -84,7 +85,7 @@ public class NotesActivity extends Activity {
         header.addView(export);
         Ui.press(export, 0.92f);
 
-        TextView add = Ui.text(this, "+", 30, Ui.ACCENT, false);
+        TextView add = Ui.text(this, "+", Ui.TEXT_HERO, Ui.ACCENT, false);
         add.setGravity(Gravity.CENTER);
         add.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -100,9 +101,9 @@ public class NotesActivity extends Activity {
         search.setSingleLine(true);
         search.setBackground(Ui.framed(Ui.SURFACE, this, 13));
         search.setTextColor(Ui.TEXT);
-        search.setHintTextColor(0xFF6A7382);
+        search.setHintTextColor(Ui.MUTED);
         search.setHint("Tìm trong ghi chú...");
-        search.setTextSize(14);
+        search.setTextSize(Ui.TEXT_BODY);
         search.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
         LinearLayout.LayoutParams sp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -186,7 +187,7 @@ public class NotesActivity extends Activity {
             row.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
 
             if (note.tag != null && !note.tag.isEmpty()) {
-                TextView chip = Ui.text(this, "#" + note.tag, 10, Ui.ACCENT, true);
+                TextView chip = Ui.text(this, "#" + note.tag, Ui.TEXT_CAPTION, Ui.ACCENT, true);
                 chip.setBackground(Ui.bg(Ui.ACCENT_SOFT, this, 8));
                 chip.setPadding(Ui.dp(this, 8), Ui.dp(this, 3), Ui.dp(this, 8), Ui.dp(this, 3));
                 LinearLayout.LayoutParams cp = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -195,11 +196,11 @@ public class NotesActivity extends Activity {
                 row.addView(chip, cp);
             }
 
-            TextView body = Ui.text(this, note.text, 15, Ui.TEXT, false);
+            TextView body = Ui.text(this, note.text, Ui.TEXT_BODY, Ui.TEXT, false);
             body.setLineSpacing(Ui.dp(this, 4), 1f);
             row.addView(body);
 
-            TextView time = Ui.text(this, when(note.time), 11, Ui.MUTED, false);
+            TextView time = Ui.text(this, when(note.time), Ui.TEXT_CAPTION, Ui.MUTED, false);
             time.setLayoutParams(Ui.lp());
             Ui.margin(this, time, 0, 8, 0, 0);
             row.addView(time);
@@ -226,7 +227,7 @@ public class NotesActivity extends Activity {
     }
 
     private void addEmpty(String message) {
-        TextView empty = Ui.text(this, message, 14, Ui.MUTED, false);
+        TextView empty = Ui.text(this, message, Ui.TEXT_BODY, Ui.MUTED, false);
         empty.setGravity(Gravity.CENTER);
         empty.setLineSpacing(Ui.dp(this, 5), 1f);
         LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -254,7 +255,7 @@ public class NotesActivity extends Activity {
 
     private void addTagChip(String label, final String value) {
         boolean on = tagFilter.equals(value);
-        TextView chip = Ui.text(this, label, 12, on ? 0xFF0B1020 : Ui.TEXT, on);
+        TextView chip = Ui.text(this, label, Ui.TEXT_CAPTION, on ? Ui.ON_ACCENT : Ui.TEXT, on);
         chip.setGravity(Gravity.CENTER);
         chip.setBackground(Ui.bg(on ? Ui.ACCENT : 0x22FFFFFF, this, 12));
         chip.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
@@ -292,7 +293,7 @@ public class NotesActivity extends Activity {
         tag.setTextColor(Ui.TEXT);
         tag.setHintTextColor(Ui.MUTED);
         tag.setHint("Nhãn (không bắt buộc), ví dụ: việc");
-        tag.setTextSize(13);
+        tag.setTextSize(Ui.TEXT_BODY);
         if (note != null) tag.setText(note.tag);
 
         LinearLayout wrap = Ui.col(this);

@@ -36,6 +36,7 @@ public class StopwatchActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Ui.applyWindow(this);
 
         LinearLayout root = Ui.col(this);
         root.setBackgroundColor(Ui.BG);
@@ -43,7 +44,7 @@ public class StopwatchActivity extends Activity {
         LinearLayout header = Ui.row(this);
         header.setPadding(Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 8));
 
-        TextView back = Ui.text(this, "\u2039", 30, Ui.TEXT, false);
+        TextView back = Ui.text(this, "\u2039", Ui.TEXT_HERO, Ui.TEXT, false);
         back.setContentDescription("Quay lại");
         back.setMinWidth(Ui.dp(this, 48));
         back.setMinHeight(Ui.dp(this, 48));
@@ -55,10 +56,10 @@ public class StopwatchActivity extends Activity {
         });
         header.addView(back, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));
         Ui.press(back, 0.88f);
-        header.addView(Ui.text(this, "Bấm giờ", 22, Ui.TEXT, true));
+        header.addView(Ui.text(this, "Bấm giờ", Ui.TEXT_HERO, Ui.TEXT, true));
         root.addView(header);
 
-        display = Ui.text(this, fmt(0), 58, Ui.TEXT, true);
+        display = Ui.text(this, fmt(0), Ui.TEXT_DISPLAY, Ui.TEXT, true);
         display.setGravity(Gravity.CENTER);
         display.setTypeface(android.graphics.Typeface.MONOSPACE);
         display.setLetterSpacing(0.02f);
@@ -67,7 +68,7 @@ public class StopwatchActivity extends Activity {
         dp.topMargin = Ui.dp(this, 34);
         root.addView(display, dp);
 
-        TextView hint = Ui.text(this, "phút : giây . phần trăm giây", 12, Ui.MUTED, false);
+        TextView hint = Ui.text(this, "phút : giây . phần trăm giây", Ui.TEXT_CAPTION, Ui.MUTED, false);
         hint.setGravity(Gravity.CENTER);
         root.addView(hint);
 
@@ -78,7 +79,7 @@ public class StopwatchActivity extends Activity {
         bp.leftMargin = Ui.dp(this, 18);
         bp.rightMargin = Ui.dp(this, 18);
 
-        primary = Ui.text(this, "Bắt đầu", 16, 0xFF0B1020, true);
+        primary = Ui.text(this, "Bắt đầu", Ui.TEXT_TITLE, Ui.ON_ACCENT, true);
         primary.setGravity(Gravity.CENTER);
         primary.setBackground(Ui.bg(Ui.ACCENT, this, 16));
         primary.setOnClickListener(new View.OnClickListener() {
@@ -89,7 +90,7 @@ public class StopwatchActivity extends Activity {
         buttons.addView(primary, Ui.lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.4f));
         Ui.press(primary);
 
-        TextView reset = Ui.text(this, "Đặt lại", 16, Ui.TEXT, false);
+        TextView reset = Ui.text(this, "Đặt lại", Ui.TEXT_TITLE, Ui.TEXT, false);
         reset.setGravity(Gravity.CENTER);
         reset.setBackground(Ui.framed(Ui.SURFACE, this, 16));
         reset.setOnClickListener(new View.OnClickListener() {
@@ -104,7 +105,7 @@ public class StopwatchActivity extends Activity {
 
         root.addView(buttons, bp);
 
-        TextView lap = Ui.text(this, "Ghi lap", 15, Ui.TEXT, false);
+        TextView lap = Ui.text(this, "Ghi lap", Ui.TEXT_BODY, Ui.TEXT, false);
         lap.setGravity(Gravity.CENTER);
         lap.setBackground(Ui.framed(Ui.SURFACE, this, 14));
         lap.setOnClickListener(new View.OnClickListener() {
@@ -180,11 +181,11 @@ public class StopwatchActivity extends Activity {
         LinearLayout row = Ui.row(this);
         row.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
 
-        TextView name = Ui.text(this, "Lap " + lapNo, 14, Ui.MUTED, false);
+        TextView name = Ui.text(this, "Lap " + lapNo, Ui.TEXT_BODY, Ui.MUTED, false);
         name.setLayoutParams(Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(name);
 
-        row.addView(Ui.text(this, fmt(now), 15, Ui.TEXT, true));
+        row.addView(Ui.text(this, fmt(now), Ui.TEXT_BODY, Ui.TEXT, true));
 
         View divider = new View(this);
         divider.setBackgroundColor(0xFF232A36);

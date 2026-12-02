@@ -16,18 +16,27 @@ public class AboutActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Ui.apply(this);
 
         LinearLayout card = Ui.col(this);
-        card.setBackground(Ui.framed(Ui.SURFACE, this, 20));
-        card.setPadding(dp(Ui.SPACE_16), dp(Ui.SPACE_16), dp(Ui.SPACE_16), dp(Ui.SPACE_12));
+        card.setBackground(Ui.card(Ui.SURFACE, this));
+        card.setPadding(dp(Ui.SPACE_24), dp(Ui.SPACE_24), dp(Ui.SPACE_24), dp(Ui.SPACE_16));
 
-        card.addView(Ui.text(this, "Giấy phép & bản quyền", Ui.TEXT_BODY, Ui.TEXT, true));
+        card.addView(Ui.text(this, "Giấy phép & bản quyền", Ui.TEXT_TITLE, Ui.TEXT, true));
 
         TextView app = Ui.text(this, "Essentials " + version(), Ui.TEXT_BODY, Ui.ACCENT, false);
         LinearLayout.LayoutParams ap = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         ap.topMargin = dp(Ui.SPACE_8);
         card.addView(app, ap);
+        // Hidden entry point to the component gallery: long-press the version.
+        app.setOnLongClickListener(new View.OnLongClickListener() {
+            public boolean onLongClick(View v) {
+                startActivity(new android.content.Intent(AboutActivity.this,
+                        GalleryActivity.class));
+                return true;
+            }
+        });
 
         TextView copyright = Ui.text(this,
                 "\u00a9 2026 Nguyễn Nhật Minh Hoàng\nAll rights reserved",
@@ -72,10 +81,10 @@ public class AboutActivity extends Activity {
         sp.topMargin = dp(Ui.SPACE_12);
         card.addView(sv, sp);
 
-        TextView close = Ui.text(this, "Đóng", Ui.TEXT_BODY, 0xFF0B1020, true);
+        TextView close = Ui.text(this, "Đóng", Ui.TEXT_BODY, Ui.ON_ACCENT, true);
         close.setGravity(Gravity.CENTER);
         close.setMinHeight(dp(48));
-        close.setBackground(Ui.bg(Ui.ACCENT, this, 14));
+        close.setBackground(Ui.bg(Ui.ACCENT, this, Ui.RADIUS_PILL));
         close.setPadding(dp(Ui.SPACE_24), dp(Ui.SPACE_8), dp(Ui.SPACE_24), dp(Ui.SPACE_8));
         close.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {

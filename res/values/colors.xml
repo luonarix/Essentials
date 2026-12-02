@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#FF0E1116</color>
-    <color name="surface">#FF171C24</color>
-    <color name="accent">#FF6E9BFF</color>
-    <color name="text">#FFE9EEF7</color>
-    <color name="muted">#FF8B94A7</color>
-    <color name="ic_bg">#FF6E9BFF</color>
+    <color name="bg">#FFF2F5FA</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="accent">#FF2E5FCC</color>
+    <color name="text">#FF121821</color>
+    <color name="muted">#FF4E5A6E</color>
+    <color name="ic_bg">#FF2E5FCC</color>
 </resources>

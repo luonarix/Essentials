@@ -3,64 +3,158 @@ package dev.local.essentials;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
-import android.provider.Settings;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Tiny styling helpers so the activities stay readable. */
+/**
+ * Compatibility layer for the pre-1.5.0 call sites.
+ *
+ * <p>All tokens now live in {@link Theme}; this class keeps the old
+ * {@code Ui.*} names working while the screens move to {@link Kit}. Values are
+ * refreshed by {@link Theme#apply(Context)} (see {@link #apply(Context)}).</p>
+ */
 final class Ui {
 
-    static final int BG = 0xFF0E1116;
-    static final int SURFACE = 0xFF171C24;
-    static final int SURFACE_HI = 0xFF1E2530;
-    static final int TEXT = 0xFFE9EEF7;
-    static final int MUTED = 0xFF8B94A7;
-    static final int ACCENT = 0xFF6E9BFF;
-    static final int ACCENT_SOFT = 0xFF1D2A44;
-    /** 1dp accent frame drawn around every card. */
-    static final int FRAME = 0x596E9BFF;
+    // ------------------------------------------------------------ palette
+
+    static int BG = Theme.BG;
+    static int SURFACE = Theme.SURFACE;
+    static int SURFACE_HI = Theme.SURFACE_HI;
+    static int SURFACE_HIGHEST = Theme.SURFACE_HIGHEST;
+    static int TEXT = Theme.TEXT;
+    static int MUTED = Theme.MUTED;
+    static int ACCENT = Theme.ACCENT;
+    static int ACCENT_SOFT = Theme.ACCENT_SOFT;
+    static int ON_ACCENT = Theme.ON_ACCENT;
+    static int TONAL = Theme.TONAL;
+    static int GOOD = Theme.GOOD;
+    static int WARN = Theme.WARN;
+    static int INFO = Theme.INFO;
+    static int DANGER = Theme.DANGER;
+    /** Kept for old call sites; the accent frame no longer exists. */
+    static final int FRAME = 0x00000000;
+
+    static final String UI_PREF = Theme.PREF;
+    static final String KEY_DYNAMIC_ACCENT = Theme.KEY_DYNAMIC_ACCENT;
+
+    private static boolean night = true;
 
     /** Spacing scale, in dp. */
-    static final int SPACE_4 = 4;
-    static final int SPACE_8 = 8;
-    static final int SPACE_12 = 12;
-    static final int SPACE_16 = 16;
-    static final int SPACE_24 = 24;
+    static final int SPACE_4 = Theme.SPACE_4;
+    static final int SPACE_8 = Theme.SPACE_8;
+    static final int SPACE_12 = Theme.SPACE_12;
+    static final int SPACE_16 = Theme.SPACE_16;
+    static final int SPACE_24 = Theme.SPACE_24;
+    static final int SPACE_32 = Theme.SPACE_32;
+
+    /** Shape scale, in dp. */
+    static final int RADIUS_CARD = Theme.RADIUS_CARD;
+    static final int RADIUS_INNER = Theme.RADIUS_INNER;
+    static final int RADIUS_PILL = Theme.RADIUS_PILL;
 
     /** Type scale, in sp. */
-    static final float TEXT_CAPTION = 11f;
-    static final float TEXT_BODY = 14f;
-    static final float TEXT_TITLE = 22f;
-    static final float TEXT_HERO = 30f;
+    static final float TEXT_CAPTION = Theme.TEXT_CAPTION;
+    static final float TEXT_BODY = Theme.TEXT_BODY;
+    static final float TEXT_TITLE = Theme.TEXT_TITLE;
+    static final float TEXT_HEADLINE = Theme.TEXT_HEADLINE;
+    static final float TEXT_HERO = Theme.TEXT_HERO;
+    static final float TEXT_GLYPH = Theme.TEXT_GLYPH;
+    static final float TEXT_DISPLAY = Theme.TEXT_DISPLAY;
 
     private Ui() {}
 
-    static int dp(Context c, float v) {
-        return Math.round(v * c.getResources().getDisplayMetrics().density);
+    static void apply(Context c) {
+        Theme.apply(c);
     }
+
+    static void setNight(boolean value) {
+        night = value;
+    }
+
+    static boolean isNight() {
+        return night;
+    }
+
+    static boolean dynamicAccentEnabled(Context c) {
+        return Theme.dynamicEnabled(c);
+    }
+
+    static void setDynamicAccentEnabled(Context c, boolean on) {
+        Theme.setDynamicEnabled(c, on);
+    }
+
+    /** Applies palette, window background and system bar icon colours. */
+    static void applyWindow(android.app.Activity a) {
+        Theme.applyWindow(a);
+        night = Theme.isNight();
+    }
+
+    // ------------------------------------------------------------ shapes
 
     static GradientDrawable bg(int color, Context c, float radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(c, radius));
-        return d;
+        return Theme.bg(color, c, radius);
     }
 
-    /** Filled card with the standard 1dp accent frame. */
+    static GradientDrawable card(int color, Context c) {
+        return Theme.bg(color, c, Theme.RADIUS_CARD);
+    }
+
+    static GradientDrawable inner(int color, Context c) {
+        return Theme.bg(color, c, Theme.RADIUS_INNER);
+    }
+
+    /** Legacy name: cards are flat tonal surfaces now, with no frame. */
     static GradientDrawable framed(int color, Context c, float radius) {
-        return bg(color, FRAME, c, radius, 1);
+        return Theme.bg(color, c, radius);
     }
 
     static GradientDrawable bg(int color, int strokeColor, Context c, float radius, float stroke) {
-        GradientDrawable d = bg(color, c, radius);
+        GradientDrawable d = Theme.bg(color, c, radius);
         d.setStroke(Math.max(1, dp(c, stroke)), strokeColor);
         return d;
+    }
+
+    // ------------------------------------------------------------ colour math
+
+    static int mix(int fg, int bg, float f) {
+        return Theme.mix(fg, bg, f);
+    }
+
+    static float luminance(int color) {
+        return Theme.luminance(color);
+    }
+
+    static float contrast(int a, int b) {
+        return Theme.contrast(a, b);
+    }
+
+    static int ensureContrast(int fg, int bg, float min) {
+        return Theme.ensureContrast(fg, bg, min);
+    }
+
+    static int betterTextOn(int bg) {
+        return Theme.betterTextOn(bg);
+    }
+
+    static boolean blurAvailable(Context c) {
+        return Theme.blurAvailable(c);
+    }
+
+    static void blurBehind(Context c, android.view.WindowManager.LayoutParams p) {
+        Theme.blurBehind(c, p);
+    }
+
+    // ------------------------------------------------------------ layout
+
+    static int dp(Context c, float v) {
+        return Theme.dp(c, v);
     }
 
     static LinearLayout col(Context c) {
@@ -85,7 +179,6 @@ final class Ui {
         return t;
     }
 
-    /** wrap_content / wrap_content */
     static LinearLayout.LayoutParams lp() {
         return new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -103,7 +196,6 @@ final class Ui {
         return new LinearLayout.LayoutParams(0, h, weight);
     }
 
-    /** Child of a vertical LinearLayout that fills the remaining height. */
     static LinearLayout.LayoutParams fill(float weight) {
         return new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, weight);
     }
@@ -118,18 +210,14 @@ final class Ui {
 
     // ------------------------------------------------------------ motion
 
-    /** Motion tokens: every animation in the app picks one of these. */
-    static final int MOTION_FAST = 90;
-    static final int MOTION_BASE = 200;
-    static final int MOTION_SLOW = 300;
-
-    /** Distance every "rise" animation travels, in dp. */
-    static final float RISE_DP = 14f;
+    static final int MOTION_FAST = Theme.MOTION_FAST;
+    static final int MOTION_BASE = Theme.MOTION_BASE;
+    static final int MOTION_SLOW = Theme.MOTION_SLOW;
+    static final float RISE_DP = Theme.RISE_DP;
 
     private static Interpolator emphasizedDecelerate;
     private static Interpolator standard;
 
-    /** Material "emphasized decelerate": quick start, long soft landing. */
     static Interpolator emphasizedDecelerate() {
         if (emphasizedDecelerate == null) {
             emphasizedDecelerate = new PathInterpolator(0.05f, 0.7f, 0.1f, 1f);
@@ -137,7 +225,6 @@ final class Ui {
         return emphasizedDecelerate;
     }
 
-    /** Material "standard": balanced in and out, used for plain transitions. */
     static Interpolator standard() {
         if (standard == null) {
             standard = new PathInterpolator(0.2f, 0f, 0f, 1f);
@@ -145,10 +232,6 @@ final class Ui {
         return standard;
     }
 
-    /**
-     * False when the system animation scale is 0 ("Remove animations" or a
-     * battery saver). Effects jump to their final state instead of playing.
-     */
     static boolean motionEnabled(Context c) {
         if (c == null) return true;
         try {
@@ -160,12 +243,10 @@ final class Ui {
         }
     }
 
-    /** Cancels any running animator so a detached view stops ticking. */
     static void cancel(View v) {
         if (v != null) v.animate().cancel();
     }
 
-    /** Single element: fade in while sliding up a little. */
     static void rise(View v, int delay) {
         rise(v, delay, MOTION_SLOW);
     }
@@ -188,10 +269,6 @@ final class Ui {
                 .start();
     }
 
-    /**
-     * Adds every direct child in a gentle cascade. Long lists are compressed so
-     * the whole entrance never takes much more than a third of a second.
-     */
     static void stagger(ViewGroup parent, int startDelay, int step) {
         if (parent == null) return;
         int n = parent.getChildCount();
@@ -214,11 +291,6 @@ final class Ui {
         }
     }
 
-    /**
-     * Touch feedback for a button: a white radial ripple from the exact finger
-     * position plus a soft press-in scale. Returns false from onTouch, so taps,
-     * long-presses and scrolling all keep working.
-     */
     static void press(View v) {
         press(v, 0.96f);
     }
@@ -240,7 +312,7 @@ final class Ui {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         if (!motion) return false;
-                        TouchFade.play(view, e.getX(), e.getY());
+                        TouchFade.play(view, e.getX(), e.getY(), Theme.ACCENT);
                         if (scale > 0f) {
                             view.animate().cancel();
                             view.animate().scaleX(scale).scaleY(scale)
@@ -264,7 +336,6 @@ final class Ui {
         });
     }
 
-    /** Quick pop used when a value or toggle changes. */
     static void pop(View v) {
         if (v == null || !motionEnabled(v.getContext())) return;
         v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(MOTION_FAST)

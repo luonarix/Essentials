@@ -32,14 +32,16 @@ public class SearchActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Ui.applyWindow(this);
 
         LinearLayout root = Ui.col(this);
         root.setBackgroundColor(Ui.BG);
 
         LinearLayout header = Ui.row(this);
-        header.setPadding(Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 6));
+        header.setPadding(Ui.dp(this, Ui.SPACE_8), Ui.dp(this, Ui.SPACE_16),
+                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_8));
 
-        TextView back = Ui.text(this, "\u2039", Ui.TEXT_HERO, Ui.TEXT, false);
+        TextView back = Ui.text(this, "\u2039", Ui.TEXT_GLYPH, Ui.TEXT, false);
         back.setContentDescription("Quay lại");
         back.setMinWidth(Ui.dp(this, 48));
         back.setMinHeight(Ui.dp(this, 48));
@@ -49,24 +51,26 @@ public class SearchActivity extends Activity {
                 finish();
             }
         });
-        header.addView(back, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));
+        header.addView(back, Ui.lp(Ui.dp(this, 48), Ui.dp(this, 48)));
         Ui.press(back, 0.88f);
-        header.addView(Ui.text(this, "Tìm công cụ", Ui.TEXT_TITLE, Ui.TEXT, true));
+        header.addView(Ui.text(this, "Tìm công cụ", Ui.TEXT_HERO, Ui.TEXT, true));
         root.addView(header);
 
         input = new EditText(this);
         input.setSingleLine(true);
-        input.setBackground(Ui.framed(Ui.SURFACE, this, 14));
+        input.setBackground(Ui.inner(Ui.SURFACE_HI, this));
         input.setTextColor(Ui.TEXT);
-        input.setHintTextColor(0xFF6A7382);
+        input.setHintTextColor(Ui.MUTED);
         input.setHint("Gõ tên công cụ, ví dụ: đèn, ghi chú, hẹn giờ...");
-        input.setTextSize(15);
-        input.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
+        input.setTextSize(Ui.TEXT_BODY);
+        input.setMinHeight(Ui.dp(this, 56));
+        input.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_12),
+                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_12));
         LinearLayout.LayoutParams ip = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        ip.leftMargin = Ui.dp(this, 18);
-        ip.rightMargin = Ui.dp(this, 18);
-        ip.topMargin = Ui.dp(this, 8);
+        ip.leftMargin = Ui.dp(this, Ui.SPACE_16);
+        ip.rightMargin = Ui.dp(this, Ui.SPACE_16);
+        ip.topMargin = Ui.dp(this, Ui.SPACE_8);
         root.addView(input, ip);
         input.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
@@ -83,7 +87,8 @@ public class SearchActivity extends Activity {
 
         ScrollView sv = new ScrollView(this);
         results = Ui.col(this);
-        results.setPadding(Ui.dp(this, 18), Ui.dp(this, 4), Ui.dp(this, 18), Ui.dp(this, 28));
+        results.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_4),
+                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_32));
         sv.addView(results, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(sv, Ui.fill(1f));
@@ -125,24 +130,26 @@ public class SearchActivity extends Activity {
 
     private View row(final Modules.Item item) {
         LinearLayout r = Ui.row(this);
-        r.setBackground(Ui.framed(Ui.SURFACE, this, 16));
-        r.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        r.setBackground(Ui.inner(Ui.SURFACE, this));
+        r.setMinimumHeight(Ui.dp(this, 64));
+        r.setPadding(Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8),
+                Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8));
 
         LinearLayout box = Ui.col(this);
-        box.setBackground(Ui.bg(Ui.ACCENT_SOFT, this, 12));
+        box.setBackground(Ui.inner(Ui.ACCENT_SOFT, this));
         box.setGravity(Gravity.CENTER);
         ImageView icon = new ImageView(this);
         icon.setImageResource(item.icon);
         icon.setColorFilter(Ui.ACCENT);
-        box.addView(icon, Ui.lp(Ui.dp(this, 20), Ui.dp(this, 20)));
-        r.addView(box, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));
+        box.addView(icon, Ui.lp(Ui.dp(this, 22), Ui.dp(this, 22)));
+        r.addView(box, Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)));
 
         TextView label = Ui.text(this, item.label, Ui.TEXT_BODY, Ui.TEXT, false);
         LinearLayout.LayoutParams lp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lp.leftMargin = Ui.dp(this, 12);
+        lp.leftMargin = Ui.dp(this, Ui.SPACE_12);
         r.addView(label, lp);
 
-        r.addView(Ui.text(this, "\u203A", 20, Ui.MUTED, false));
+        r.addView(Ui.text(this, "\u203A", Ui.TEXT_TITLE, Ui.MUTED, false));
 
         r.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -154,7 +161,7 @@ public class SearchActivity extends Activity {
 
         LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.bottomMargin = Ui.dp(this, 8);
+        p.bottomMargin = Ui.dp(this, Ui.SPACE_8);
         r.setLayoutParams(p);
         return r;
     }

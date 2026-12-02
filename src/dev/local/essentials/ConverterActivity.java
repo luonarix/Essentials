@@ -38,13 +38,14 @@ public class ConverterActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Ui.applyWindow(this);
 
         LinearLayout root = Ui.col(this);
         root.setBackgroundColor(Ui.BG);
         root.setPadding(Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 24));
 
         LinearLayout header = Ui.row(this);
-        TextView back = Ui.text(this, "\u2039", 30, Ui.TEXT, false);
+        TextView back = Ui.text(this, "\u2039", Ui.TEXT_HERO, Ui.TEXT, false);
         back.setContentDescription("Quay lại");
         back.setMinWidth(Ui.dp(this, 48));
         back.setMinHeight(Ui.dp(this, 48));
@@ -56,7 +57,7 @@ public class ConverterActivity extends Activity {
         });
         header.addView(back, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));
         Ui.press(back, 0.88f);
-        header.addView(Ui.text(this, "Quy đổi", 22, Ui.TEXT, true));
+        header.addView(Ui.text(this, "Quy đổi", Ui.TEXT_HERO, Ui.TEXT, true));
         root.addView(header);
 
         catSpinner = spinner(CATS);
@@ -75,7 +76,7 @@ public class ConverterActivity extends Activity {
 
         input = new EditText(this);
         input.setBackground(null);
-        input.setTextSize(24);
+        input.setTextSize(Ui.TEXT_HERO);
         input.setTextColor(Ui.TEXT);
         input.setHintTextColor(Ui.MUTED);
         input.setHint("0");
@@ -93,14 +94,14 @@ public class ConverterActivity extends Activity {
 
         card.addView(divider());
 
-        result = Ui.text(this, "—", 24, Ui.ACCENT, true);
+        result = Ui.text(this, "—", Ui.TEXT_HERO, Ui.ACCENT, true);
         toSpinner = spinner(new String[]{""});
         LinearLayout row2 = Ui.row(this);
         row2.addView(result, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row2.addView(toSpinner, Ui.lp(Ui.dp(this, 116), Ui.dp(this, 44)));
         card.addView(row2);
 
-        TextView swap = Ui.text(this, "⇅  Đảo đơn vị", 14, Ui.MUTED, false);
+        TextView swap = Ui.text(this, "⇅  Đảo đơn vị", Ui.TEXT_BODY, Ui.MUTED, false);
         swap.setGravity(Gravity.CENTER);
         swap.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
         swap.setOnClickListener(new View.OnClickListener() {
@@ -177,7 +178,7 @@ public class ConverterActivity extends Activity {
             public View getView(int pos, View convert, ViewGroup parent) {
                 TextView tv = (TextView) super.getView(pos, convert, parent);
                 tv.setTextColor(Ui.TEXT);
-                tv.setTextSize(14);
+                tv.setTextSize(Ui.TEXT_BODY);
                 return tv;
             }
 
@@ -185,7 +186,7 @@ public class ConverterActivity extends Activity {
             public View getDropDownView(int pos, View convert, ViewGroup parent) {
                 TextView tv = (TextView) super.getDropDownView(pos, convert, parent);
                 tv.setTextColor(Ui.TEXT);
-                tv.setTextSize(15);
+                tv.setTextSize(Ui.TEXT_BODY);
                 tv.setPadding(Ui.dp(ConverterActivity.this, 16), Ui.dp(ConverterActivity.this, 12),
                         Ui.dp(ConverterActivity.this, 16), Ui.dp(ConverterActivity.this, 12));
                 return tv;

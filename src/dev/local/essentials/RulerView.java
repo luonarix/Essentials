@@ -38,7 +38,7 @@ public class RulerView extends View {
         major.setStrokeWidth(Math.max(1f, density * 0.7f));
 
         labels.setColor(0xCC9FB4E8);
-        labels.setTextSize(9f * c.getResources().getDisplayMetrics().scaledDensity);
+        labels.setTextSize(Ui.TEXT_CAPTION);
         labels.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL));
         labels.setAntiAlias(true);
 
@@ -50,7 +50,7 @@ public class RulerView extends View {
         chip.setAntiAlias(true);
 
         chipText.setColor(0xFFFFFFFF);
-        chipText.setTextSize(11f * c.getResources().getDisplayMetrics().scaledDensity);
+        chipText.setTextSize(Ui.TEXT_CAPTION);
         chipText.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL));
         chipText.setAntiAlias(true);
     }

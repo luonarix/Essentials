@@ -91,12 +91,12 @@ public class SidebarService extends Service {
         return Ui.motionEnabled(this) ? ms : 0;
     }
 
-    private static final int TOGGLE_GREEN = 0xFF6FE3A1;
-    private static final int TOGGLE_GREEN_BOX = 0x336FE3A1;
-    private static final int TOGGLE_CYAN = 0xFF27D3E0;
-    private static final int TOGGLE_CYAN_BOX = 0x3327D3E0;
-    private static final int TOGGLE_AMBER = 0xFFFFB05A;
-    private static final int TOGGLE_AMBER_BOX = 0x33FFB05A;
+    private static int TOGGLE_GREEN = Ui.GOOD;
+    private static int TOGGLE_GREEN_BOX = 0x336FE3A1;
+    private static int TOGGLE_CYAN = 0xFF27D3E0;
+    private static int TOGGLE_CYAN_BOX = 0x3327D3E0;
+    private static int TOGGLE_AMBER = Ui.WARN;
+    private static int TOGGLE_AMBER_BOX = 0x33FFB05A;
     private static final int EDGE_INSET_DP = 10;
     private static final int PANEL_INSET_DP = 42;
 
@@ -111,18 +111,18 @@ public class SidebarService extends Service {
     private static final int HANDLE_TUCK_OVERHANG_DP = 7; // half the rounded end sits past the edge
     private static final int HANDLE_CHEVRON_DP = 16;
     private static final int HANDLE_CHEVRON_MARGIN_DP = 5;
-    private static final float HANDLE_A_NORMAL = 0.85f;
-    private static final float HANDLE_A_TUCKED = 0.5f;
+    private static final float HANDLE_A_NORMAL = 1f;
+    private static final float HANDLE_A_TUCKED = 1f;
 
 
     /** Glass panels: 0.85 alpha, so the app behind still shows through. */
-    private static final int GLASS = 0xD9171C24;
-    private static final int GLASS_HANDLE = 0xFF1D2A44;
-    private static final int ITEM_BG = 0x1FFFFFFF;
-    private static final int ITEM_BG_SOFT = 0x14FFFFFF;
+    private static int GLASS = 0xFF141A22;
+    private static int GLASS_HANDLE = 0xFF1D2531;
+    private static int ITEM_BG = 0x1FFFFFFF;
+    private static int ITEM_BG_SOFT = 0x14FFFFFF;
 
-    private static final int STROKE_CLOSED = 0x80213A66;
-    private static final int STROKE_OPEN = 0xFF6E9BFF;
+    private static final int STROKE_CLOSED = 0x00000000;
+    private static final int STROKE_OPEN = 0x00000000;
 
     // panel kinds
     private static final int KIND_NONE = 0;
@@ -254,6 +254,7 @@ public class SidebarService extends Service {
     public void onCreate() {
         super.onCreate();
         current = this;
+        applyPalette();
         Side.ensureCaptureTools(this);
         Side.ensureVolume(this);
         Side.ensureHud(this);
@@ -328,7 +329,23 @@ public class SidebarService extends Service {
         lastConfigFont = font;
         lastConfigDensity = dpi;
         if (autoRunning) stopAuto(true);
+        applyPalette();
         resetSidebar();
+    }
+
+    /** Recomputes every overlay colour from the current Ui palette. */
+    private void applyPalette() {
+        Ui.apply(this);
+        GLASS = Ui.SURFACE;
+        GLASS_HANDLE = Ui.SURFACE_HI;
+        ITEM_BG = Ui.mix(Ui.TEXT, Ui.SURFACE, Ui.isNight() ? 0.10f : 0.06f);
+        ITEM_BG_SOFT = Ui.mix(Ui.TEXT, Ui.SURFACE, Ui.isNight() ? 0.06f : 0.04f);
+        TOGGLE_GREEN = Ui.GOOD;
+        TOGGLE_GREEN_BOX = Ui.mix(Ui.GOOD, Ui.SURFACE, 0.18f);
+        TOGGLE_CYAN = Ui.INFO;
+        TOGGLE_CYAN_BOX = Ui.mix(Ui.INFO, Ui.SURFACE, 0.18f);
+        TOGGLE_AMBER = Ui.WARN;
+        TOGGLE_AMBER_BOX = Ui.mix(Ui.WARN, Ui.SURFACE, 0.18f);
     }
 
     private void resetSidebar() {
@@ -411,6 +428,13 @@ public class SidebarService extends Service {
 
     static boolean running() {
         return current != null;
+    }
+
+    /** Rebuilds the overlay after the light/dark or accent setting changed. */
+    static void refreshTheme() {
+        if (current == null) return;
+        current.applyPalette();
+        current.resetSidebar();
     }
 
     /** Called after the action list changed elsewhere. */
@@ -579,9 +603,8 @@ public class SidebarService extends Service {
         handleChip = new View(this);
         handleBg = new GradientDrawable();
         handleBg.setColor(GLASS_HANDLE);
-        handleBg.setCornerRadius(dp(13));
-        strokePx = Math.max(1, dp(1));
-        handleBg.setStroke(strokePx, strokeColor);
+        handleBg.setCornerRadius(dp(Ui.RADIUS_INNER));
+        strokePx = 0;
         handleChip.setBackground(handleBg);
         chipWidthPx = dp(HANDLE_CHIP_DP);
         final boolean left = Side.sidebarLeft(this);
@@ -594,7 +617,7 @@ public class SidebarService extends Service {
         chevron = new TextView(this);
         chevron.setText(left ? "\u203A" : "\u2039");
         chevron.setTextColor(Ui.ACCENT);
-        chevron.setTextSize(18);
+        chevron.setTextSize(Ui.TEXT_TITLE);
         chevron.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(
                 dp(HANDLE_CHEVRON_DP), ViewGroup.LayoutParams.MATCH_PARENT,
@@ -681,7 +704,7 @@ public class SidebarService extends Service {
     }
 
     private void animateStroke(int to) {
-        if (handleBg == null) return;
+        if (handleBg == null || strokePx <= 0) return;
         ValueAnimator a = ValueAnimator.ofObject(new ArgbEvaluator(), strokeColor, to);
         a.setDuration(anim(ANIM_MS));
         a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
@@ -949,6 +972,7 @@ public class SidebarService extends Service {
                 | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT);
         panelParams.gravity = Gravity.TOP | Gravity.START;
+        Ui.blurBehind(this, panelParams);
         try {
             wm.addView(root, panelParams);
         } catch (Exception e) {
@@ -1362,8 +1386,8 @@ public class SidebarService extends Service {
         if (id == null) return;
         View b = menuButtons.get(id);
         if (b == null) return;
-        b.setBackground(Ui.bg(on ? 0x2E6E9BFF : ITEM_BG_SOFT,
-                on ? Ui.ACCENT : Ui.FRAME, this, 14, on ? 1.5f : 1f));
+        b.setBackground(Ui.bg(on ? Ui.ACCENT_SOFT : ITEM_BG_SOFT,
+                this, Ui.RADIUS_INNER));
     }
 
     /** The dock window becomes focusable only while the note editor needs IME. */
@@ -1410,11 +1434,7 @@ public class SidebarService extends Service {
 
     private LinearLayout glassCard() {
         LinearLayout col = Ui.col(this);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(GLASS);
-        bg.setCornerRadius(dp(22));
-        bg.setStroke(Math.max(1, dp(1)), Ui.FRAME);
-        col.setBackground(bg);
+        col.setBackground(Ui.card(GLASS, this));
         return col;
     }
 
@@ -1425,7 +1445,7 @@ public class SidebarService extends Service {
         row.setPadding(dp(4), dp(2), dp(2), dp(2));
 
         if (back) {
-            TextView b = Ui.text(this, "\u2039", Ui.TEXT_TITLE, Ui.ACCENT, false);
+            TextView b = Ui.text(this, "\u2039", Ui.TEXT_GLYPH, Ui.ACCENT, false);
             b.setGravity(Gravity.CENTER);
             b.setMinWidth(dp(48));
             b.setMinHeight(dp(48));
@@ -1435,14 +1455,14 @@ public class SidebarService extends Service {
             Ui.press(b, 0.86f);
         }
 
-        TextView t = Ui.text(this, title, Ui.TEXT_BODY, Ui.TEXT, true);
+        TextView t = Ui.text(this, title, Ui.TEXT_TITLE, Ui.TEXT, true);
         t.setMaxLines(2);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         row.addView(t, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final String owner = buildingTab;
-        TextView close = Ui.text(this, "\u00d7", Ui.TEXT_TITLE, Ui.MUTED, false);
+        TextView close = Ui.text(this, "\u00d7", Ui.TEXT_GLYPH, Ui.MUTED, false);
         close.setGravity(Gravity.CENTER);
         close.setMinWidth(dp(48));
         close.setMinHeight(dp(48));
@@ -1467,7 +1487,7 @@ public class SidebarService extends Service {
      * now: six buttons tall, then swipe.
      */
     private static final int MENU_ROWS = 6;
-    private static final int MENU_CELL_DP = 50;
+    private static final int MENU_CELL_DP = 56;
     private static final int MENU_GAP_DP = 6;
 
     // Long-press drag-to-reorder state for the menu column.
@@ -1562,7 +1582,7 @@ public class SidebarService extends Service {
         });
 
         View divider = new View(this);
-        divider.setBackgroundColor(0x33FFFFFF);
+        divider.setBackgroundColor(Ui.SURFACE_HIGHEST);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
         dl.topMargin = dp(5);
@@ -2186,11 +2206,11 @@ public class SidebarService extends Service {
         wrap.addView(header("Ghi chú", false, null));
 
         final EditText quick = new EditText(this);
-        quick.setBackground(Ui.framed(0x33000000, this, 12));
+        quick.setBackground(Ui.inner(ITEM_BG_SOFT, this));
         quick.setTextColor(Ui.TEXT);
         quick.setHintTextColor(0xB3AAB3C4);
         quick.setHint("Viết ghi chú mới...");
-        quick.setTextSize(13);
+        quick.setTextSize(Ui.TEXT_BODY);
         quick.setGravity(Gravity.TOP | Gravity.START);
         quick.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -2225,7 +2245,7 @@ public class SidebarService extends Service {
         qrp.bottomMargin = dp(4);
         wrap.addView(quickRow, qrp);
 
-        TextView hint = Ui.text(this, "Chạm để xem · × để xoá", 11, Ui.MUTED, false);
+        TextView hint = Ui.text(this, "Chạm để xem · × để xoá", Ui.TEXT_CAPTION, Ui.MUTED, false);
         hint.setLayoutParams(Ui.lp());
         Ui.margin(this, hint, 2, 2, 0, 6);
         wrap.addView(hint);
@@ -2239,7 +2259,7 @@ public class SidebarService extends Service {
         wrap.addView(sv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView all = Ui.text(this, "Mở màn ghi chú đầy đủ", 12, Ui.ACCENT, false);
+        TextView all = Ui.text(this, "Mở màn ghi chú đầy đủ", Ui.TEXT_CAPTION, Ui.ACCENT, false);
         all.setPadding(dp(2), dp(12), 0, dp(2));
         all.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -2262,7 +2282,7 @@ public class SidebarService extends Service {
         List<Notes.Note> notes = Notes.load(this);
 
         if (notes.isEmpty()) {
-            TextView empty = Ui.text(this, "Chưa có ghi chú nào", 13, Ui.MUTED, false);
+            TextView empty = Ui.text(this, "Chưa có ghi chú nào", Ui.TEXT_BODY, Ui.MUTED, false);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(0, dp(28), 0, dp(28));
             notesList.addView(empty, new LinearLayout.LayoutParams(
@@ -2273,15 +2293,15 @@ public class SidebarService extends Service {
         for (final Notes.Note note : notes) {
             LinearLayout row = Ui.row(this);
             row.setPadding(dp(8), dp(8), dp(2), dp(8));
-            row.setBackground(Ui.framed(ITEM_BG_SOFT, this, 14));
+            row.setBackground(Ui.inner(ITEM_BG_SOFT, this));
 
             LinearLayout col = Ui.col(this);
-            TextView body = Ui.text(this, note.text, 13, Ui.TEXT, false);
+            TextView body = Ui.text(this, note.text, Ui.TEXT_BODY, Ui.TEXT, false);
             body.setMaxLines(2);
             body.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(body);
 
-            TextView time = Ui.text(this, when(note.time), 10, Ui.MUTED, false);
+            TextView time = Ui.text(this, when(note.time), Ui.TEXT_CAPTION, Ui.MUTED, false);
             time.setLayoutParams(Ui.lp());
             Ui.margin(this, time, 0, 4, 0, 0);
             col.addView(time);
@@ -2289,7 +2309,7 @@ public class SidebarService extends Service {
             row.addView(col, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            final TextView del = Ui.text(this, "\u00d7", 18, 0xFF8B94A7, false);
+            final TextView del = Ui.text(this, "\u00d7", Ui.TEXT_TITLE, 0xFF8B94A7, false);
             del.setGravity(Gravity.CENTER);
             del.setPadding(dp(12), dp(4), dp(9), dp(4));
             del.setOnClickListener(new View.OnClickListener() {
@@ -2328,7 +2348,7 @@ public class SidebarService extends Service {
             }
         }));
 
-        TextView time = Ui.text(this, when(note.time), 10, Ui.MUTED, false);
+        TextView time = Ui.text(this, when(note.time), Ui.TEXT_CAPTION, Ui.MUTED, false);
         time.setLayoutParams(Ui.lp());
         Ui.margin(this, time, 2, 2, 0, 6);
         wrap.addView(time);
@@ -2345,7 +2365,7 @@ public class SidebarService extends Service {
         wrap.addView(sv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView del = Ui.text(this, "Xoá ghi chú", 12, 0xFFFF9A9A, false);
+        TextView del = Ui.text(this, "Xoá ghi chú", Ui.TEXT_CAPTION, Ui.DANGER, false);
         del.setGravity(Gravity.CENTER);
         del.setPadding(0, dp(12), 0, dp(4));
         del.setOnClickListener(new View.OnClickListener() {
@@ -2428,7 +2448,7 @@ public class SidebarService extends Service {
         rlp.topMargin = dp(10);
         card.addView(region, rlp);
 
-        TextView path = Ui.text(this, "Pictures/Essentials", 11, Ui.MUTED, false);
+        TextView path = Ui.text(this, "Pictures/Essentials", Ui.TEXT_CAPTION, Ui.MUTED, false);
         path.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -2442,14 +2462,15 @@ public class SidebarService extends Service {
     private LinearLayout shotButton(String title, String sub, boolean primary) {
         LinearLayout b = Ui.col(this);
         b.setGravity(Gravity.CENTER_VERTICAL);
-        b.setBackground(Ui.bg(primary ? 0xFF23314C : 0xFF1B2230, Ui.FRAME, this, 16, 1));
+        b.setBackground(Ui.bg(primary ? Ui.ACCENT_SOFT : Ui.SURFACE_HI,
+                this, Ui.RADIUS_INNER));
         b.setPadding(dp(14), dp(9), dp(14), dp(9));
 
-        TextView t = Ui.text(this, title, 14, primary ? 0xFFDCE7FF : Ui.TEXT, true);
+        TextView t = Ui.text(this, title, Ui.TEXT_BODY, primary ? Ui.TEXT : Ui.TEXT, true);
         t.setLayoutParams(Ui.lp());
         b.addView(t);
 
-        TextView s = Ui.text(this, sub, 11, Ui.MUTED, false);
+        TextView s = Ui.text(this, sub, Ui.TEXT_CAPTION, Ui.MUTED, false);
         s.setLayoutParams(Ui.lp());
         Ui.margin(this, s, 0, 3, 0, 0);
         b.addView(s);
@@ -2659,9 +2680,9 @@ public class SidebarService extends Service {
         root.addView(pick, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        final TextView hint = Ui.text(this, "Kéo để chọn vùng cần chụp", 13, Ui.TEXT, false);
+        final TextView hint = Ui.text(this, "Kéo để chọn vùng cần chụp", Ui.TEXT_BODY, Ui.TEXT, false);
         hint.setGravity(Gravity.CENTER);
-        hint.setBackground(Ui.framed(0xCC171C24, this, 14));
+        hint.setBackground(Ui.inner(Ui.SURFACE_HIGHEST, this));
         hint.setPadding(dp(14), dp(8), dp(14), dp(8));
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -2670,11 +2691,11 @@ public class SidebarService extends Service {
         root.addView(hint, hp);
 
         final LinearLayout bar = Ui.row(this);
-        bar.setBackground(Ui.framed(0xE6171C24, this, 16));
+        bar.setBackground(Ui.inner(Ui.SURFACE_HIGHEST, this));
         bar.setPadding(dp(6), dp(6), dp(6), dp(6));
         bar.setVisibility(View.GONE);
 
-        TextView cancel = Ui.text(this, "Huỷ", 13, Ui.MUTED, false);
+        TextView cancel = Ui.text(this, "Huỷ", Ui.TEXT_BODY, Ui.MUTED, false);
         cancel.setPadding(dp(18), dp(10), dp(18), dp(10));
         cancel.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -2687,9 +2708,9 @@ public class SidebarService extends Service {
         bar.addView(cancel);
         Ui.press(cancel, 0.94f);
 
-        TextView ok = Ui.text(this, "Lưu vùng chọn", 13, 0xFF0B1020, true);
+        TextView ok = Ui.text(this, "Lưu vùng chọn", Ui.TEXT_BODY, Ui.ON_ACCENT, true);
         ok.setGravity(Gravity.CENTER);
-        ok.setBackground(Ui.bg(Ui.ACCENT, this, 12));
+        ok.setBackground(Ui.bg(Ui.ACCENT, this, Ui.RADIUS_PILL));
         ok.setPadding(dp(18), dp(10), dp(18), dp(10));
         ok.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -2977,9 +2998,9 @@ public class SidebarService extends Service {
         });
 
         final TextView hint = Ui.text(this,
-                "Đã khoá cảm ứng · chạm ổ khoá để mở", 12, Ui.TEXT, false);
+                "Đã khoá cảm ứng · chạm ổ khoá để mở", Ui.TEXT_CAPTION, Ui.TEXT, false);
         hint.setGravity(Gravity.CENTER);
-        hint.setBackground(Ui.framed(0xE6171C24, this, 14));
+        hint.setBackground(Ui.inner(Ui.SURFACE_HIGHEST, this));
         hint.setPadding(dp(14), dp(8), dp(14), dp(8));
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -3085,20 +3106,20 @@ public class SidebarService extends Service {
         root.addView(pick, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        final TextView hex = Ui.text(this, "#------", 15, Ui.TEXT, true);
+        final TextView hex = Ui.text(this, "#------", Ui.TEXT_BODY, Ui.TEXT, true);
         hex.setTypeface(android.graphics.Typeface.MONOSPACE);
         hex.setGravity(Gravity.CENTER_VERTICAL);
 
         LinearLayout bar = Ui.row(this);
-        bar.setBackground(Ui.framed(0xF0171C24, this, 16));
+        bar.setBackground(Ui.inner(Ui.SURFACE_HIGHEST, this));
         bar.setPadding(dp(14), dp(8), dp(8), dp(8));
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         bar.addView(hex, hp);
 
-        TextView copy = Ui.text(this, "Chép", 13, 0xFF0B1020, true);
+        TextView copy = Ui.text(this, "Chép", Ui.TEXT_BODY, Ui.ON_ACCENT, true);
         copy.setGravity(Gravity.CENTER);
-        copy.setBackground(Ui.bg(Ui.ACCENT, this, 12));
+        copy.setBackground(Ui.bg(Ui.ACCENT, this, Ui.RADIUS_PILL));
         copy.setPadding(dp(16), dp(9), dp(16), dp(9));
         copy.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -3108,7 +3129,7 @@ public class SidebarService extends Service {
         bar.addView(copy);
         Ui.press(copy, 0.94f);
 
-        TextView close = Ui.text(this, "Đóng", 13, Ui.MUTED, false);
+        TextView close = Ui.text(this, "Đóng", Ui.TEXT_BODY, Ui.MUTED, false);
         close.setPadding(dp(14), dp(9), dp(12), dp(9));
         close.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -3128,9 +3149,9 @@ public class SidebarService extends Service {
         root.addView(bar, bp);
 
         TextView hint = Ui.text(this,
-                "Kéo để soi màu · chạm để chép mã", 11, Ui.TEXT, false);
+                "Kéo để soi màu · chạm để chép mã", Ui.TEXT_CAPTION, Ui.TEXT, false);
         hint.setGravity(Gravity.CENTER);
-        hint.setBackground(Ui.framed(0xCC171C24, this, 13));
+        hint.setBackground(Ui.inner(Ui.SURFACE_HIGHEST, this));
         hint.setPadding(dp(12), dp(7), dp(12), dp(7));
         FrameLayout.LayoutParams hp2 = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -3221,8 +3242,7 @@ public class SidebarService extends Service {
 
         card.addView(header("Âm lượng", false, null));
 
-        TextView hint = Ui.text(this, "Kéo để chỉnh · giá trị đang áp dụng",
-                11, Ui.MUTED, false);
+        TextView hint = Ui.text(this, "Kéo để chỉnh · giá trị đang áp dụng", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -3241,13 +3261,13 @@ public class SidebarService extends Service {
         LinearLayout col = Ui.col(this);
 
         LinearLayout head = Ui.row(this);
-        TextView name = Ui.text(this, label, 12, Ui.TEXT, true);
+        TextView name = Ui.text(this, label, Ui.TEXT_CAPTION, Ui.TEXT, true);
         head.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final AudioManager am = audio();
         final int max = am == null ? 1 : Math.max(1, am.getStreamMaxVolume(stream));
-        final TextView value = Ui.text(this, percent(am, stream), 11, Ui.ACCENT, true);
+        final TextView value = Ui.text(this, percent(am, stream), Ui.TEXT_CAPTION, Ui.ACCENT, true);
         head.addView(value);
         col.addView(head);
 
@@ -3330,7 +3350,7 @@ public class SidebarService extends Service {
         v.setTextColor(Ui.TEXT);
         v.setTypeface(android.graphics.Typeface.create("monospace",
                 android.graphics.Typeface.NORMAL));
-        v.setBackground(Ui.framed(0xE6171C24, this, 14));
+        v.setBackground(Ui.inner(Ui.SURFACE_HI, this));
         v.setSingleLine(true);
         hudView = v;
         applyHudStyle();
@@ -3497,11 +3517,11 @@ public class SidebarService extends Service {
     private void applyHudStyle() {
         if (hudView == null) return;
         if (hudCompact) {
-            hudView.setTextSize(10f);
-            hudView.setPadding(dp(8), dp(5), dp(8), dp(5));
+            hudView.setTextSize(Ui.TEXT_CAPTION);
+            hudView.setPadding(dp(Ui.SPACE_8), dp(Ui.SPACE_4), dp(Ui.SPACE_8), dp(Ui.SPACE_4));
         } else {
-            hudView.setTextSize(10.5f);
-            hudView.setPadding(dp(10), dp(6), dp(10), dp(6));
+            hudView.setTextSize(Ui.TEXT_BODY);
+            hudView.setPadding(dp(Ui.SPACE_12), dp(Ui.SPACE_8), dp(Ui.SPACE_12), dp(Ui.SPACE_8));
         }
     }
 
@@ -3521,7 +3541,7 @@ public class SidebarService extends Service {
                     + "  " + t + "\u00b0C");
         }
         if (temp >= 42) hudView.setTextColor(0xFFFF5A5A);
-        else if (temp >= 40) hudView.setTextColor(0xFFFFB05A);
+        else if (temp >= 40) hudView.setTextColor(Ui.WARN);
         else hudView.setTextColor(Ui.TEXT);
         clampHudPosition();
     }
@@ -3551,11 +3571,12 @@ public class SidebarService extends Service {
 
     private LinearLayout buildEditor() {
         LinearLayout wrap = glassCard();
-        wrap.setPadding(dp(14), dp(12), dp(14), dp(10));
+        wrap.setPadding(dp(Ui.SPACE_16), dp(Ui.SPACE_16),
+                dp(Ui.SPACE_16), dp(Ui.SPACE_12));
 
-        wrap.addView(Ui.text(this, "Sửa thanh bên", 14, Ui.TEXT, true));
+        wrap.addView(Ui.text(this, "Sửa thanh bên", Ui.TEXT_TITLE, Ui.TEXT, true));
         TextView hint = Ui.text(this,
-                "Chạm để bật/tắt · ẩn hẳn tại Tính năng & dữ liệu", 11, Ui.MUTED, false);
+                "Chạm để bật/tắt · ẩn hẳn tại Tính năng & dữ liệu", Ui.TEXT_CAPTION, Ui.MUTED, false);
         hint.setLayoutParams(Ui.lp());
         Ui.margin(this, hint, 0, 3, 0, 6);
         wrap.addView(hint);
@@ -3579,8 +3600,9 @@ public class SidebarService extends Service {
         wrap.addView(sv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView add = Ui.text(this, "+ Thêm ứng dụng", 13, Ui.ACCENT, false);
-        add.setPadding(0, dp(12), 0, dp(8));
+        TextView add = Ui.text(this, "+ Thêm ứng dụng", Ui.TEXT_BODY, Ui.ACCENT, false);
+        add.setMinHeight(dp(48));
+        add.setPadding(0, dp(Ui.SPACE_12), 0, dp(Ui.SPACE_8));
         add.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 closePanel();
@@ -3590,10 +3612,11 @@ public class SidebarService extends Service {
         wrap.addView(add);
         Ui.press(add, 0.95f);
 
-        TextView done = Ui.text(this, "Xong", 13, 0xFF0B1020, true);
+        TextView done = Ui.text(this, "Xong", Ui.TEXT_BODY, Ui.ON_ACCENT, true);
         done.setGravity(Gravity.CENTER);
-        done.setBackground(Ui.bg(Ui.ACCENT, this, 14));
-        done.setPadding(0, dp(10), 0, dp(10));
+        done.setMinHeight(dp(48));
+        done.setBackground(Ui.bg(Ui.ACCENT, this, Ui.RADIUS_PILL));
+        done.setPadding(0, dp(Ui.SPACE_12), 0, dp(Ui.SPACE_12));
         done.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 closeTab(TAB_EDITOR);
@@ -3609,7 +3632,14 @@ public class SidebarService extends Service {
         final boolean on = Side.has(this, id);
 
         LinearLayout row = Ui.row(this);
-        row.setPadding(dp(2), dp(10), dp(2), dp(10));
+        row.setBackground(Ui.inner(ITEM_BG_SOFT, this));
+        row.setMinimumHeight(dp(56));
+        row.setPadding(dp(Ui.SPACE_12), dp(Ui.SPACE_8),
+                dp(Ui.SPACE_8), dp(Ui.SPACE_8));
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = dp(Ui.SPACE_4);
+        row.setLayoutParams(rowLp);
 
         final TextView name = Ui.text(this, label, Ui.TEXT_BODY, on ? Ui.TEXT : Ui.MUTED, false);
         name.setMaxLines(2);
@@ -3617,8 +3647,11 @@ public class SidebarService extends Service {
         row.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        final TextView mark = Ui.text(this, on ? "✓" : "○", 14,
-                on ? Ui.ACCENT : 0xFF6A7382, true);
+        final TextView mark = Ui.text(this, on ? "✓" : "○", Ui.TEXT_TITLE,
+                on ? Ui.ACCENT : Ui.MUTED, true);
+        mark.setGravity(Gravity.CENTER);
+        mark.setMinWidth(dp(48));
+        mark.setMinHeight(dp(48));
         row.addView(mark);
 
         row.setOnClickListener(new View.OnClickListener() {
@@ -3626,7 +3659,7 @@ public class SidebarService extends Service {
                 Side.toggle(SidebarService.this, id);
                 boolean now = Side.has(SidebarService.this, id);
                 mark.setText(now ? "✓" : "○");
-                mark.setTextColor(now ? Ui.ACCENT : 0xFF6A7382);
+                mark.setTextColor(now ? Ui.ACCENT : Ui.MUTED);
                 name.setTextColor(now ? Ui.TEXT : Ui.MUTED);
                 mark.animate().scaleX(1.35f).scaleY(1.35f).setDuration(anim(Ui.MOTION_FAST))
                         .withEndAction(new Runnable() {
@@ -3733,12 +3766,8 @@ public class SidebarService extends Service {
 
     private View iconButton(ImageView iv, String label, View.OnClickListener click, int bgColor) {
         FrameLayout box = new FrameLayout(this);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(bgColor);
-        g.setCornerRadius(dp(14));
-        g.setStroke(Math.max(1, dp(1)), Ui.FRAME);
-        box.setBackground(g);
-        box.addView(iv, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        box.setBackground(Ui.inner(bgColor, this));
+        box.addView(iv, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
         box.setContentDescription(label);
         box.setOnClickListener(click);
         box.setClickable(true);
@@ -3942,8 +3971,7 @@ public class SidebarService extends Service {
 
         TextView hint = Ui.text(this,
                 "Đếm số ván, lượt quay, rương hay nguyên liệu trong một phiên. "
-                        + "Chạm tên để đổi nhãn; tên và số được lưu lại.",
-                11, Ui.MUTED, false);
+                        + "Chạm tên để đổi nhãn; tên và số được lưu lại.", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hp.topMargin = dp(2);
@@ -3974,7 +4002,7 @@ public class SidebarService extends Service {
 
         card.addView(label("NGẪU NHIÊN"));
 
-        final TextView result = Ui.text(this, "\u2014", 30, Ui.TEXT, true);
+        final TextView result = Ui.text(this, "\u2014", Ui.TEXT_HERO, Ui.TEXT, true);
         result.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -4039,11 +4067,11 @@ public class SidebarService extends Service {
         card.addView(clipPinnedList);
 
         final EditText input = new EditText(this);
-        input.setBackground(Ui.framed(0x33000000, this, 12));
+        input.setBackground(Ui.inner(ITEM_BG_SOFT, this));
         input.setTextColor(Ui.TEXT);
         input.setHintTextColor(0xB3AAB3C4);
         input.setHint("Câu lệnh, mã màu, ký tự hay dùng...");
-        input.setTextSize(13);
+        input.setTextSize(Ui.TEXT_BODY);
         input.setGravity(Gravity.TOP | Gravity.START);
         input.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -4099,7 +4127,7 @@ public class SidebarService extends Service {
         rp.topMargin = dp(8);
         card.addView(refresh, rp);
 
-        clipStatus = Ui.text(this, "", 11, Ui.MUTED, false);
+        clipStatus = Ui.text(this, "", Ui.TEXT_CAPTION, Ui.MUTED, false);
         clipStatus.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -4135,22 +4163,22 @@ public class SidebarService extends Service {
     }
 
     private View emptyRow(String text) {
-        TextView empty = Ui.text(this, text, 12, Ui.MUTED, false);
+        TextView empty = Ui.text(this, text, Ui.TEXT_CAPTION, Ui.MUTED, false);
         empty.setPadding(dp(6), dp(8), dp(6), dp(8));
         return empty;
     }
 
     private View clipRow(final String text, final boolean pinned) {
         LinearLayout row = Ui.row(this);
-        row.setBackground(Ui.framed(ITEM_BG_SOFT, this, 12));
+        row.setBackground(Ui.inner(ITEM_BG_SOFT, this));
         row.setPadding(dp(10), dp(9), dp(2), dp(9));
 
-        TextView body = Ui.text(this, text.replace('\n', ' '), 12, Ui.TEXT, false);
+        TextView body = Ui.text(this, text.replace('\n', ' '), Ui.TEXT_CAPTION, Ui.TEXT, false);
         body.setSingleLine(true);
         body.setEllipsize(android.text.TextUtils.TruncateAt.END);
         row.addView(body, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView del = Ui.text(this, "\u00d7", 17, Ui.MUTED, false);
+        TextView del = Ui.text(this, "\u00d7", Ui.TEXT_GLYPH, Ui.MUTED, false);
         del.setPadding(dp(10), 0, dp(9), 0);
         del.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -4241,11 +4269,11 @@ public class SidebarService extends Service {
         card.addView(header("Mã QR offline", false, null));
 
         final EditText input = new EditText(this);
-        input.setBackground(Ui.framed(0x33000000, this, 12));
+        input.setBackground(Ui.inner(ITEM_BG_SOFT, this));
         input.setTextColor(Ui.TEXT);
         input.setHintTextColor(0xB3AAB3C4);
         input.setHint("Dán văn bản hoặc link...");
-        input.setTextSize(13);
+        input.setTextSize(Ui.TEXT_BODY);
         input.setGravity(Gravity.TOP | Gravity.START);
         input.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -4270,8 +4298,7 @@ public class SidebarService extends Service {
         card.addView(image, imLp);
 
         final TextView status = Ui.text(this,
-                "Nhập nội dung rồi bấm Tạo mã (tối đa " + QrCode.maxBytes() + " byte)",
-                11, Ui.MUTED, false);
+                "Nhập nội dung rồi bấm Tạo mã (tối đa " + QrCode.maxBytes() + " byte)", Ui.TEXT_CAPTION, Ui.MUTED, false);
         status.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -4375,10 +4402,10 @@ public class SidebarService extends Service {
     // ------------------------------------------------------------ shared bits
 
     private TextView pill(String label, boolean primary) {
-        TextView t = Ui.text(this, label, Ui.TEXT_BODY, primary ? 0xFF0B1020 : Ui.TEXT, primary);
+        TextView t = Ui.text(this, label, Ui.TEXT_BODY, primary ? Ui.ON_ACCENT : Ui.TEXT, primary);
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(dp(48));
-        t.setBackground(Ui.bg(primary ? Ui.ACCENT : ITEM_BG_SOFT, this, 14));
+        t.setBackground(Ui.bg(primary ? Ui.ACCENT : ITEM_BG_SOFT, this, Ui.RADIUS_PILL));
         t.setPadding(dp(12), dp(9), dp(12), dp(9));
         Ui.press(t, 0.94f);
         return t;
@@ -4414,7 +4441,7 @@ public class SidebarService extends Service {
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
         card.addView(header("Tâm ngắm ảo", false, null));
 
-        final TextView status = Ui.text(this, "", 11, Ui.MUTED, false);
+        final TextView status = Ui.text(this, "", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sp.topMargin = dp(2);
@@ -4473,7 +4500,7 @@ public class SidebarService extends Service {
             GradientDrawable g = new GradientDrawable();
             g.setShape(GradientDrawable.OVAL);
             g.setColor(color);
-            g.setStroke(Math.max(1, dp(1)), Ui.FRAME);
+            g.setStroke(Math.max(1, dp(1)), Ui.SURFACE_HIGHEST);
             swatch.setBackground(g);
             swatchBg[i] = g;
             swatch.setOnClickListener(new View.OnClickListener() {
@@ -4483,7 +4510,7 @@ public class SidebarService extends Service {
                     for (int k = 0; k < swatchBg.length; k++) {
                         boolean on = Crosshair.COLORS[k] == color;
                         swatchBg[k].setStroke(Math.max(1, dp(on ? 2 : 1)),
-                                on ? 0xFFFFFFFF : Ui.FRAME);
+                                on ? Ui.TEXT : Ui.SURFACE_HIGHEST);
                     }
                 }
             });
@@ -4499,12 +4526,11 @@ public class SidebarService extends Service {
         for (int i = 0; i < swatchBg.length; i++) {
             boolean on = Crosshair.COLORS[i] == Crosshair.color(this);
             swatchBg[i].setStroke(Math.max(1, dp(on ? 2 : 1)),
-                    on ? 0xFFFFFFFF : Ui.FRAME);
+                    on ? Ui.TEXT : Ui.SURFACE_HIGHEST);
         }
 
         card.addView(label("KÍCH THƯỚC"));
-        final TextView sizeValue = Ui.text(this, Crosshair.sizeDp(this) + "dp",
-                11, Ui.ACCENT, true);
+        final TextView sizeValue = Ui.text(this, Crosshair.sizeDp(this) + "dp", Ui.TEXT_CAPTION, Ui.ACCENT, true);
         sizeValue.setGravity(Gravity.END);
         card.addView(sizeValue);
         SeekBar sizeBar = new SeekBar(this);
@@ -4530,8 +4556,7 @@ public class SidebarService extends Service {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(34)));
 
         card.addView(label("ĐỘ MỜ"));
-        final TextView alphaValue = Ui.text(this, Crosshair.alphaPercent(this) + "%",
-                11, Ui.ACCENT, true);
+        final TextView alphaValue = Ui.text(this, Crosshair.alphaPercent(this) + "%", Ui.TEXT_CAPTION, Ui.ACCENT, true);
         alphaValue.setGravity(Gravity.END);
         card.addView(alphaValue);
         SeekBar alphaBar = new SeekBar(this);
@@ -4576,8 +4601,7 @@ public class SidebarService extends Service {
         card.addView(center, ctr);
 
         TextView note = Ui.text(this,
-                "Tâm ngắm nằm trên mọi ứng dụng và không chặn thao tác chạm.",
-                11, Ui.MUTED, false);
+                "Tâm ngắm nằm trên mọi ứng dụng và không chặn thao tác chạm.", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         np.topMargin = dp(10);
@@ -4595,8 +4619,8 @@ public class SidebarService extends Service {
     }
 
     private void setPillState(TextView t, boolean active) {
-        t.setBackground(Ui.bg(active ? Ui.ACCENT : ITEM_BG_SOFT, this, 14));
-        t.setTextColor(active ? 0xFF0B1020 : Ui.TEXT);
+        t.setBackground(Ui.bg(active ? Ui.ACCENT : ITEM_BG_SOFT, this, Ui.RADIUS_PILL));
+        t.setTextColor(active ? Ui.ON_ACCENT : Ui.TEXT);
     }
 
     private void tintSeek(SeekBar bar) {
@@ -4609,12 +4633,11 @@ public class SidebarService extends Service {
 
     private TextView offsetRow(LinearLayout card, String name, final boolean xAxis) {
         LinearLayout row = Ui.row(this);
-        TextView label = Ui.text(this, name, 12, Ui.TEXT, false);
+        TextView label = Ui.text(this, name, Ui.TEXT_CAPTION, Ui.TEXT, false);
         row.addView(label, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final TextView value = Ui.text(this,
-                (xAxis ? Crosshair.offsetX(this) : Crosshair.offsetY(this)) + "dp",
-                11, Ui.ACCENT, true);
+                (xAxis ? Crosshair.offsetX(this) : Crosshair.offsetY(this)) + "dp", Ui.TEXT_CAPTION, Ui.ACCENT, true);
         row.addView(value);
 
         TextView minus = pill("\u2212", false);
@@ -4801,8 +4824,7 @@ public class SidebarService extends Service {
         card.addView(header("Đa hẹn giờ", false, null));
 
         TextView hint = Ui.text(this,
-                "4 đồng hồ chạy song song · báo tiếng khi hết giờ",
-                11, Ui.MUTED, false);
+                "4 đồng hồ chạy song song · báo tiếng khi hết giờ", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hp.topMargin = dp(2);
@@ -4810,11 +4832,11 @@ public class SidebarService extends Service {
         card.addView(hint, hp);
 
         final EditText note = new EditText(this);
-        note.setBackground(Ui.framed(0xFF0E1116, this, 12));
+        note.setBackground(Ui.inner(Ui.SURFACE, this));
         note.setTextColor(Ui.TEXT);
-        note.setHintTextColor(0xFF6A7382);
+        note.setHintTextColor(Ui.MUTED);
         note.setHint("Lời nhắc khi hết giờ (tuỳ chọn)");
-        note.setTextSize(13);
+        note.setTextSize(Ui.TEXT_BODY);
         note.setPadding(dp(12), dp(9), dp(12), dp(9));
         note.setSingleLine(true);
         note.setInputType(InputType.TYPE_CLASS_TEXT
@@ -4872,15 +4894,14 @@ public class SidebarService extends Service {
 
     private View timerRow(final int index) {
         LinearLayout box = Ui.col(this);
-        box.setBackground(Ui.framed(ITEM_BG_SOFT, this, 14));
+        box.setBackground(Ui.inner(ITEM_BG_SOFT, this));
         box.setPadding(dp(10), dp(8), dp(10), dp(9));
 
         LinearLayout top = Ui.row(this);
-        TextView name = Ui.text(this, "Hẹn " + (index + 1), 12, Ui.MUTED, true);
+        TextView name = Ui.text(this, "Hẹn " + (index + 1), Ui.TEXT_CAPTION, Ui.MUTED, true);
         top.addView(name, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView time = Ui.text(this, formatTimer(timerRemain[index]),
-                20, Ui.ACCENT, true);
+        TextView time = Ui.text(this, formatTimer(timerRemain[index]), Ui.TEXT_TITLE, Ui.ACCENT, true);
         time.setTypeface(android.graphics.Typeface.MONOSPACE);
         top.addView(time);
         box.addView(top);
@@ -5228,15 +5249,14 @@ public class SidebarService extends Service {
 
         TextView hint = Ui.text(this,
                 "Một điểm chạm lặp lại theo chu kỳ, có độ trễ ngẫu nhiên nhẹ. "
-                        + "Cần bật Trợ năng cho Essentials.",
-                11, Ui.MUTED, false);
+                        + "Cần bật Trợ năng cho Essentials.", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hp.topMargin = dp(2);
         hp.bottomMargin = dp(8);
         card.addView(hint, hp);
 
-        autoStatusView = Ui.text(this, "", 12, Ui.ACCENT, true);
+        autoStatusView = Ui.text(this, "", Ui.TEXT_CAPTION, Ui.ACCENT, true);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sp.bottomMargin = dp(8);
@@ -5264,7 +5284,7 @@ public class SidebarService extends Service {
                 paintAutoValues();
             }
         });
-        autoIntervalValue = Ui.text(this, autoInterval + " ms", 14, Ui.TEXT, true);
+        autoIntervalValue = Ui.text(this, autoInterval + " ms", Ui.TEXT_BODY, Ui.TEXT, true);
         autoIntervalValue.setGravity(Gravity.CENTER);
         TextView plus = pill("+", false);
         plus.setPadding(dp(13), dp(7), dp(13), dp(7));
@@ -5291,7 +5311,7 @@ public class SidebarService extends Service {
                 paintAutoValues();
             }
         });
-        autoJitterValue = Ui.text(this, "\u00b1" + autoJitter + "%", 14, Ui.TEXT, true);
+        autoJitterValue = Ui.text(this, "\u00b1" + autoJitter + "%", Ui.TEXT_BODY, Ui.TEXT, true);
         autoJitterValue.setGravity(Gravity.CENTER);
         TextView jplus = pill("+", false);
         jplus.setPadding(dp(13), dp(7), dp(13), dp(7));
@@ -5321,8 +5341,7 @@ public class SidebarService extends Service {
         card.addView(autoStartButton, bp);
 
         TextView note = Ui.text(this,
-                "Điểm chạm không ảnh hưởng thao tác khác. Mở tab này bấm Dừng để tắt.",
-                11, Ui.MUTED, false);
+                "Điểm chạm không ảnh hưởng thao tác khác. Mở tab này bấm Dừng để tắt.", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         np.topMargin = dp(10);
@@ -5357,9 +5376,9 @@ public class SidebarService extends Service {
         root.addView(view, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        final TextView hint = Ui.text(this, "Chạm vào điểm cần tự động bấm", 13, Ui.TEXT, false);
+        final TextView hint = Ui.text(this, "Chạm vào điểm cần tự động bấm", Ui.TEXT_BODY, Ui.TEXT, false);
         hint.setGravity(Gravity.CENTER);
-        hint.setBackground(Ui.framed(0xCC171C24, this, 14));
+        hint.setBackground(Ui.inner(Ui.SURFACE_HIGHEST, this));
         hint.setPadding(dp(14), dp(8), dp(14), dp(8));
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -5367,9 +5386,9 @@ public class SidebarService extends Service {
         hp.topMargin = dp(42);
         root.addView(hint, hp);
 
-        TextView cancel = Ui.text(this, "Huỷ", 13, Ui.MUTED, false);
+        TextView cancel = Ui.text(this, "Huỷ", Ui.TEXT_BODY, Ui.MUTED, false);
         cancel.setGravity(Gravity.CENTER);
-        cancel.setBackground(Ui.framed(0xCC171C24, this, 14));
+        cancel.setBackground(Ui.inner(Ui.SURFACE_HIGHEST, this));
         cancel.setPadding(dp(20), dp(9), dp(20), dp(9));
         cancel.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -5569,21 +5588,20 @@ public class SidebarService extends Service {
         card.addView(header("Tạo mật khẩu", false, null));
 
         TextView hint = Ui.text(this,
-                "Tạo mật khẩu mạnh ngay trên máy, không dùng mạng.",
-                11, Ui.MUTED, false);
+                "Tạo mật khẩu mạnh ngay trên máy, không dùng mạng.", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hp.topMargin = dp(2);
         card.addView(hint, hp);
 
         card.addView(label("MẬT KHẨU NGẪU NHIÊN"));
-        final TextView password = Ui.text(this, "", 15, Ui.ACCENT, true);
+        final TextView password = Ui.text(this, "", Ui.TEXT_BODY, Ui.ACCENT, true);
         password.setTypeface(android.graphics.Typeface.MONOSPACE);
         password.setTextIsSelectable(true);
-        password.setBackground(Ui.framed(ITEM_BG_SOFT, this, 12));
+        password.setBackground(Ui.inner(ITEM_BG_SOFT, this));
         password.setPadding(dp(12), dp(10), dp(12), dp(10));
 
-        final TextView lenValue = Ui.text(this, passLen + " ký tự", 12, Ui.TEXT, false);
+        final TextView lenValue = Ui.text(this, passLen + " ký tự", Ui.TEXT_CAPTION, Ui.TEXT, false);
         lenValue.setGravity(Gravity.CENTER);
         final TextView special = pill(passSpecial ? "Có ký tự đặc biệt" : "Chỉ chữ & số", false);
         special.setPadding(dp(10), dp(7), dp(10), dp(7));
@@ -5733,7 +5751,7 @@ public class SidebarService extends Service {
         card.setPadding(dp(14), dp(12), dp(14), dp(14));
         card.addView(header("Cảnh báo pin", false, null));
 
-        battStatusView = Ui.text(this, "Pin: --%", 13, Ui.ACCENT, true);
+        battStatusView = Ui.text(this, "Pin: --%", Ui.TEXT_BODY, Ui.ACCENT, true);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sp.topMargin = dp(2);
@@ -5745,8 +5763,7 @@ public class SidebarService extends Service {
 
         TextView note = Ui.text(this,
                 "Rung nhẹ và hiện thông báo khi pin chạm ngưỡng. Mỗi ngưỡng chỉ báo "
-                        + "một lần cho tới khi pin đổi chiều đủ xa.",
-                11, Ui.MUTED, false);
+                        + "một lần cho tới khi pin đổi chiều đủ xa.", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         np.topMargin = dp(12);
@@ -5756,12 +5773,11 @@ public class SidebarService extends Service {
 
     private View batteryThresholdRow(final boolean low) {
         LinearLayout box = Ui.col(this);
-        box.setBackground(Ui.framed(ITEM_BG_SOFT, this, 14));
+        box.setBackground(Ui.inner(ITEM_BG_SOFT, this));
         box.setPadding(dp(11), dp(9), dp(11), dp(10));
 
         LinearLayout top = Ui.row(this);
-        TextView name = Ui.text(this, low ? "Báo khi pin thấp" : "Báo khi pin đầy",
-                13, Ui.TEXT, false);
+        TextView name = Ui.text(this, low ? "Báo khi pin thấp" : "Báo khi pin đầy", Ui.TEXT_BODY, Ui.TEXT, false);
         top.addView(name, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final TextView toggle = pill(low ? (battLowOn ? "Bật" : "Tắt")
@@ -5788,7 +5804,7 @@ public class SidebarService extends Service {
         box.addView(top);
 
         final TextView value = Ui.text(this,
-                (low ? battLowPct : battFullPct) + "%", 18, Ui.ACCENT, true);
+                (low ? battLowPct : battFullPct) + "%", Ui.TEXT_TITLE, Ui.ACCENT, true);
         value.setTypeface(android.graphics.Typeface.MONOSPACE);
 
         LinearLayout row = Ui.row(this);
@@ -5990,15 +6006,14 @@ public class SidebarService extends Service {
         card.addView(header("Ảnh tham chiếu nổi", false, null));
 
         TextView hint = Ui.text(this,
-                "Ghim một ảnh lên màn hình để vừa xem mẫu vừa vẽ hoặc làm việc ở app khác.",
-                11, Ui.MUTED, false);
+                "Ghim một ảnh lên màn hình để vừa xem mẫu vừa vẽ hoặc làm việc ở app khác.", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hp.topMargin = dp(2);
         hp.bottomMargin = dp(8);
         card.addView(hint, hp);
 
-        refStateView = Ui.text(this, "", 12, Ui.ACCENT, true);
+        refStateView = Ui.text(this, "", Ui.TEXT_CAPTION, Ui.ACCENT, true);
         LinearLayout.LayoutParams ssp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ssp.bottomMargin = dp(8);
@@ -6051,7 +6066,7 @@ public class SidebarService extends Service {
         card.addView(pinRow, prp);
 
         card.addView(label("ĐỘ MỜ"));
-        final TextView alphaValue = Ui.text(this, refAlpha + "%", 12, Ui.TEXT, true);
+        final TextView alphaValue = Ui.text(this, refAlpha + "%", Ui.TEXT_CAPTION, Ui.TEXT, true);
         alphaValue.setGravity(Gravity.CENTER);
         LinearLayout alphaRow = Ui.row(this);
         TextView aminus = pill("\u2212", false);
@@ -6080,7 +6095,7 @@ public class SidebarService extends Service {
         card.addView(alphaRow);
 
         card.addView(label("KÍCH THƯỚC"));
-        final TextView widthValue = Ui.text(this, refWidthPct + "% bề ngang", 12, Ui.TEXT, true);
+        final TextView widthValue = Ui.text(this, refWidthPct + "% bề ngang", Ui.TEXT_CAPTION, Ui.TEXT, true);
         widthValue.setGravity(Gravity.CENTER);
         LinearLayout sizeRow = Ui.row(this);
         TextView sminus = pill("\u2212", false);
@@ -6110,8 +6125,7 @@ public class SidebarService extends Service {
 
         TextView note = Ui.text(this,
                 "Khi tắt Xuyên thấu: kéo ảnh để dời, chụm hai ngón để phóng to/thu nhỏ. "
-                        + "Bật Xuyên thấu để vẽ xuyên qua ảnh.",
-                11, Ui.MUTED, false);
+                        + "Bật Xuyên thấu để vẽ xuyên qua ảnh.", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         np.topMargin = dp(12);
@@ -6442,15 +6456,14 @@ public class SidebarService extends Service {
         card.addView(header("Bảng nháp ghim", false, null));
 
         TextView hint = Ui.text(this,
-                "Tờ giấy nháp nhỏ đè lên màn hình để chép token, port hay tọa độ khi làm việc giữa hai cửa sổ.",
-                11, Ui.MUTED, false);
+                "Tờ giấy nháp nhỏ đè lên màn hình để chép token, port hay tọa độ khi làm việc giữa hai cửa sổ.", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hp.topMargin = dp(2);
         hp.bottomMargin = dp(8);
         card.addView(hint, hp);
 
-        stickyStatusView = Ui.text(this, "", 12, Ui.ACCENT, true);
+        stickyStatusView = Ui.text(this, "", Ui.TEXT_CAPTION, Ui.ACCENT, true);
         LinearLayout.LayoutParams ssp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ssp.bottomMargin = dp(8);
@@ -6483,7 +6496,7 @@ public class SidebarService extends Service {
         card.addView(pinRow);
 
         card.addView(label("ĐỘ TRONG SUỐT"));
-        final TextView alphaValue = Ui.text(this, stickyAlpha + "%", 12, Ui.TEXT, true);
+        final TextView alphaValue = Ui.text(this, stickyAlpha + "%", Ui.TEXT_CAPTION, Ui.TEXT, true);
         alphaValue.setGravity(Gravity.CENTER);
         LinearLayout alphaRow = Ui.row(this);
         TextView aminus = pill("\u2212", false);
@@ -6525,8 +6538,7 @@ public class SidebarService extends Service {
         card.addView(clear, clp);
 
         TextView note = Ui.text(this,
-                "Kéo thanh NHÁP để dời bảng. Bật Xuyên thấu để chạm thẳng vào nút bên dưới; tắt để kéo và gõ.",
-                11, Ui.MUTED, false);
+                "Kéo thanh NHÁP để dời bảng. Bật Xuyên thấu để chạm thẳng vào nút bên dưới; tắt để kéo và gõ.", Ui.TEXT_CAPTION, Ui.MUTED, false);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         np.topMargin = dp(12);
@@ -6573,15 +6585,15 @@ public class SidebarService extends Service {
         stickyAlpha = clamp(sp.getInt("alpha", stickyAlpha), 20, 100);
 
         LinearLayout box = Ui.col(this);
-        box.setBackground(Ui.framed(0xF0171C24, this, 14));
+        box.setBackground(Ui.inner(Ui.SURFACE_HIGHEST, this));
         box.setPadding(dp(10), dp(8), dp(10), dp(8));
         box.setAlpha(stickyAlpha / 100f);
 
         LinearLayout headerRow = Ui.row(this);
-        TextView tag = Ui.text(this, "NHÁP", 10, Ui.ACCENT, true);
+        TextView tag = Ui.text(this, "NHÁP", Ui.TEXT_CAPTION, Ui.ACCENT, true);
         tag.setLetterSpacing(0.14f);
         headerRow.addView(tag, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView close = Ui.text(this, "\u00d7", 16, Ui.MUTED, false);
+        TextView close = Ui.text(this, "\u00d7", Ui.TEXT_GLYPH, Ui.MUTED, false);
         close.setPadding(dp(8), 0, dp(4), 0);
         close.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -6595,9 +6607,9 @@ public class SidebarService extends Service {
         final EditText edit = new EditText(this);
         edit.setBackground(null);
         edit.setTextColor(Ui.TEXT);
-        edit.setHintTextColor(0xFF6A7382);
+        edit.setHintTextColor(Ui.MUTED);
         edit.setHint("Token, port, tọa độ...");
-        edit.setTextSize(12);
+        edit.setTextSize(Ui.TEXT_CAPTION);
         edit.setTypeface(android.graphics.Typeface.MONOSPACE);
         edit.setGravity(Gravity.TOP | Gravity.START);
         edit.setInputType(InputType.TYPE_CLASS_TEXT
@@ -6753,15 +6765,15 @@ public class SidebarService extends Service {
 
     private View farmRow(final int index) {
         LinearLayout box = Ui.col(this);
-        box.setBackground(Ui.framed(ITEM_BG_SOFT, this, 14));
+        box.setBackground(Ui.inner(ITEM_BG_SOFT, this));
         box.setPadding(dp(11), dp(7), dp(11), dp(9));
 
         LinearLayout top = Ui.row(this);
         final EditText name = new EditText(this);
         name.setBackground(null);
         name.setTextColor(Ui.TEXT);
-        name.setTextSize(13);
-        name.setHintTextColor(0xFF6A7382);
+        name.setTextSize(Ui.TEXT_BODY);
+        name.setHintTextColor(Ui.MUTED);
         name.setHint("Tên chỉ số");
         name.setSingleLine(true);
         name.setInputType(InputType.TYPE_CLASS_TEXT
@@ -6782,8 +6794,7 @@ public class SidebarService extends Service {
         farmNames[index] = name;
         top.addView(name, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        final TextView value = Ui.text(this, String.valueOf(farmValue(index)),
-                26, Ui.ACCENT, true);
+        final TextView value = Ui.text(this, String.valueOf(farmValue(index)), Ui.TEXT_HERO, Ui.ACCENT, true);
         value.setTypeface(android.graphics.Typeface.MONOSPACE);
         value.setGravity(Gravity.END);
         value.setMinWidth(dp(58));
@@ -6924,7 +6935,7 @@ public class SidebarService extends Service {
             }
         });
 
-        final TextView hint = Ui.text(this, "Giữ lâu để thoát", 11, 0x40FFFFFF, false);
+        final TextView hint = Ui.text(this, "Giữ lâu để thoát", Ui.TEXT_CAPTION, 0x40FFFFFF, false);
         hint.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

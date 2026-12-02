@@ -26,24 +26,28 @@ public class AddShortcutActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Ui.apply(this);
 
         LinearLayout card = Ui.col(this);
-        card.setBackground(Ui.framed(Ui.SURFACE, this, 20));
-        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 12));
+        card.setBackground(Ui.card(Ui.SURFACE, this));
+        card.setPadding(Ui.dp(this, Ui.SPACE_24), Ui.dp(this, Ui.SPACE_16),
+                Ui.dp(this, Ui.SPACE_24), Ui.dp(this, Ui.SPACE_16));
 
-        card.addView(Ui.text(this, "Thêm ứng dụng", 15, Ui.TEXT, true));
+        card.addView(Ui.text(this, "Thêm ứng dụng", Ui.TEXT_TITLE, Ui.TEXT, true));
 
         EditText search = new EditText(this);
         search.setSingleLine(true);
-        search.setBackground(Ui.bg(0xFF0E1116, this, 12));
+        search.setBackground(Ui.inner(Ui.SURFACE_HI, this));
         search.setTextColor(Ui.TEXT);
-        search.setHintTextColor(0xFF6A7382);
+        search.setHintTextColor(Ui.MUTED);
         search.setHint("Tìm...");
-        search.setTextSize(14);
-        search.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        search.setTextSize(Ui.TEXT_BODY);
+        search.setMinHeight(Ui.dp(this, 48));
+        search.setPadding(Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8),
+                Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sp.topMargin = Ui.dp(this, 10);
+        sp.topMargin = Ui.dp(this, Ui.SPACE_12);
         card.addView(search, sp);
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
@@ -57,9 +61,11 @@ public class AddShortcutActivity extends Activity {
         list = Ui.col(this);
         sv.addView(list, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int listH = Math.max(Ui.dp(this, 200), Math.min(Ui.dp(this, 380),
+                getResources().getDisplayMetrics().heightPixels - Ui.dp(this, 260)));
         LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 380));
-        vp.topMargin = Ui.dp(this, 6);
+                ViewGroup.LayoutParams.MATCH_PARENT, listH);
+        vp.topMargin = Ui.dp(this, Ui.SPACE_8);
         card.addView(sv, vp);
 
         setContentView(card);
@@ -92,7 +98,7 @@ public class AddShortcutActivity extends Activity {
             if (app.icon != null) icon.setImageDrawable(app.icon);
             row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26)));
 
-            TextView name = Ui.text(this, app.label, 14, Ui.TEXT, false);
+            TextView name = Ui.text(this, app.label, Ui.TEXT_BODY, Ui.TEXT, false);
             name.setSingleLine(true);
             row.addView(name, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -117,7 +123,7 @@ public class AddShortcutActivity extends Activity {
         }
 
         if (shown == 0) {
-            TextView empty = Ui.text(this, "Không tìm thấy", 13, Ui.MUTED, false);
+            TextView empty = Ui.text(this, "Không tìm thấy", Ui.TEXT_BODY, Ui.MUTED, false);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(0, Ui.dp(this, 24), 0, Ui.dp(this, 24));
             list.addView(empty);

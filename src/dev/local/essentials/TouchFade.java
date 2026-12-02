@@ -22,7 +22,7 @@ import android.view.View;
  */
 final class TouchFade extends Drawable implements ValueAnimator.AnimatorUpdateListener {
 
-    /** Peak white alpha: 0x55 = 85/255, i.e. #55FFFFFF. */
+    /** Peak ripple alpha: 85/255, tinted with the current accent token. */
     private static final int PEAK_ALPHA = 0x55;
     private static final int DURATION_MS = Ui.MOTION_SLOW;
 
@@ -35,6 +35,7 @@ final class TouchFade extends Drawable implements ValueAnimator.AnimatorUpdateLi
     private float targetRadius;
     private float radius;
     private float progress;
+    private int tint = Theme.ACCENT;
 
     private TouchFade(View host) {
         this.host = host;
@@ -45,6 +46,11 @@ final class TouchFade extends Drawable implements ValueAnimator.AnimatorUpdateLi
      * call on every ACTION_DOWN; the helper is created once and reused.
      */
     static void play(View v, float x, float y) {
+        play(v, x, y, Theme.ACCENT);
+    }
+
+    /** Ripple tinted with a token colour instead of a fixed white. */
+    static void play(View v, float x, float y, int color) {
         if (v == null || !Ui.motionEnabled(v.getContext())) return;
         Object tag = v.getTag(R.id.tag_touch_fade);
         TouchFade fade;
@@ -56,7 +62,7 @@ final class TouchFade extends Drawable implements ValueAnimator.AnimatorUpdateLi
             v.getOverlay().add(fade);
             clipToHostOutline(v);
         }
-        fade.fire(x, y);
+        fade.fire(x, y, color);
     }
 
     /** Clip to the rounded frame of the button when its background has one. */
@@ -69,7 +75,8 @@ final class TouchFade extends Drawable implements ValueAnimator.AnimatorUpdateLi
         v.setClipToOutline(true);
     }
 
-    private void fire(float x, float y) {
+    private void fire(float x, float y, int color) {
+        tint = color;
         int w = host.getWidth();
         int h = host.getHeight();
         if (w <= 0 || h <= 0) return;
@@ -104,7 +111,9 @@ final class TouchFade extends Drawable implements ValueAnimator.AnimatorUpdateLi
         if (radius <= 0f) return;
         int alpha = (int) (PEAK_ALPHA * (1f - progress));
         if (alpha <= 0) return;
-        paint.setColor(Color.argb(alpha, 255, 255, 255));
+        // Lighten the token so it reads on both light and dark surfaces.
+        int c = Theme.mix(tint, 0xFFFFFFFF, 0.30f);
+        paint.setColor(Color.argb(alpha, Color.red(c), Color.green(c), Color.blue(c)));
         canvas.drawCircle(cx, cy, radius, paint);
     }
 

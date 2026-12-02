@@ -30,13 +30,15 @@ public class PermissionsActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Ui.applyWindow(this);
 
         LinearLayout root = Ui.col(this);
         root.setBackgroundColor(Ui.BG);
 
         LinearLayout header = Ui.row(this);
-        header.setPadding(Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 6));
-        TextView back = Ui.text(this, "\u2039", Ui.TEXT_HERO, Ui.TEXT, false);
+        header.setPadding(Ui.dp(this, Ui.SPACE_8), Ui.dp(this, Ui.SPACE_16),
+                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_8));
+        TextView back = Ui.text(this, "\u2039", Ui.TEXT_GLYPH, Ui.TEXT, false);
         back.setContentDescription("Quay lại");
         back.setMinWidth(Ui.dp(this, 48));
         back.setMinHeight(Ui.dp(this, 48));
@@ -46,27 +48,27 @@ public class PermissionsActivity extends Activity {
                 finish();
             }
         });
-        header.addView(back, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));
+        header.addView(back, Ui.lp(Ui.dp(this, 48), Ui.dp(this, 48)));
         Ui.press(back, 0.88f);
-        header.addView(Ui.text(this, "Quyền hệ thống", Ui.TEXT_TITLE, Ui.TEXT, true));
+        header.addView(Ui.text(this, "Quyền hệ thống", Ui.TEXT_HERO, Ui.TEXT, true));
         root.addView(header);
 
         TextView note = Ui.text(this,
                 "Mỗi quyền chỉ được xin khi bạn dùng công cụ cần nó. "
-                        + "Màn hình này để kiểm tra và cấp trước khi cần.",
-                12, Ui.MUTED, false);
+                        + "Màn hình này để kiểm tra và cấp trước khi cần.", Ui.TEXT_CAPTION, Ui.MUTED, false);
         note.setLineSpacing(Ui.dp(this, 3), 1f);
         LinearLayout.LayoutParams np = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        np.leftMargin = Ui.dp(this, 20);
-        np.rightMargin = Ui.dp(this, 20);
-        np.topMargin = Ui.dp(this, 6);
-        np.bottomMargin = Ui.dp(this, 10);
+        np.leftMargin = Ui.dp(this, Ui.SPACE_16);
+        np.rightMargin = Ui.dp(this, Ui.SPACE_16);
+        np.topMargin = Ui.dp(this, Ui.SPACE_8);
+        np.bottomMargin = Ui.dp(this, Ui.SPACE_12);
         root.addView(note, np);
 
         ScrollView sv = new ScrollView(this);
         list = Ui.col(this);
-        list.setPadding(Ui.dp(this, 18), Ui.dp(this, 2), Ui.dp(this, 18), Ui.dp(this, 28));
+        list.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_4),
+                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_32));
         sv.addView(list, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(sv, Ui.fill(1f));
@@ -174,21 +176,23 @@ public class PermissionsActivity extends Activity {
     private void add(int iconRes, String title, String desc, boolean granted,
                      View.OnClickListener click) {
         LinearLayout row = Ui.row(this);
-        row.setBackground(Ui.framed(Ui.SURFACE, this, 16));
-        row.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        row.setBackground(Ui.inner(Ui.SURFACE, this));
+        row.setMinimumHeight(Ui.dp(this, 64));
+        row.setPadding(Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8),
+                Ui.dp(this, Ui.SPACE_12), Ui.dp(this, Ui.SPACE_8));
 
         LinearLayout box = Ui.col(this);
-        box.setBackground(Ui.bg(Ui.ACCENT_SOFT, this, 12));
+        box.setBackground(Ui.inner(Ui.ACCENT_SOFT, this));
         box.setGravity(Gravity.CENTER);
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
         icon.setColorFilter(Ui.ACCENT);
-        box.addView(icon, Ui.lp(Ui.dp(this, 20), Ui.dp(this, 20)));
-        row.addView(box, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));
+        box.addView(icon, Ui.lp(Ui.dp(this, 22), Ui.dp(this, 22)));
+        row.addView(box, Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)));
 
         LinearLayout text = Ui.col(this);
         LinearLayout.LayoutParams tp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tp.leftMargin = Ui.dp(this, 12);
+        tp.leftMargin = Ui.dp(this, Ui.SPACE_12);
         text.addView(Ui.text(this, title, Ui.TEXT_BODY, Ui.TEXT, true));
         TextView d = Ui.text(this, desc, Ui.TEXT_CAPTION, Ui.MUTED, false);
         d.setLayoutParams(Ui.lp());
@@ -198,11 +202,12 @@ public class PermissionsActivity extends Activity {
         row.addView(text, tp);
 
         TextView pill = Ui.text(this, granted ? "Đã cấp" : "Chưa cấp", Ui.TEXT_CAPTION,
-                granted ? 0xFF0B1020 : Ui.TEXT, true);
+                granted ? Ui.ON_ACCENT : Ui.TEXT, true);
         pill.setGravity(Gravity.CENTER);
         pill.setMinWidth(Ui.dp(this, 48));
         pill.setMinHeight(Ui.dp(this, 48));
-        pill.setBackground(Ui.bg(granted ? 0xFF6FE3A1 : 0x33FFFFFF, this, 12));
+        pill.setBackground(Ui.bg(granted ? Ui.GOOD : Ui.SURFACE_HIGHEST,
+                this, Ui.RADIUS_PILL));
         pill.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
         row.addView(pill);
 
@@ -212,7 +217,7 @@ public class PermissionsActivity extends Activity {
 
         LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.bottomMargin = Ui.dp(this, 9);
+        p.bottomMargin = Ui.dp(this, Ui.SPACE_8);
         list.addView(row, p);
     }
 

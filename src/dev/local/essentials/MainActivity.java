@@ -36,19 +36,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Ui.applyWindow(this);
 
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Ui.BG);
         sv.setFillViewport(true);
 
         LinearLayout root = Ui.col(this);
-        root.setPadding(Ui.dp(this, 18), Ui.dp(this, 26), Ui.dp(this, 18), Ui.dp(this, 28));
+        root.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_24),
+                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_32));
 
         root.addView(Ui.text(this, "Essentials", Ui.TEXT_HERO, Ui.TEXT, true));
 
         TextView sub = Ui.text(this, today(), Ui.TEXT_BODY, Ui.MUTED, false);
         sub.setLayoutParams(Ui.lp());
-        Ui.margin(this, sub, 0, 6, 0, 0);
+        Ui.margin(this, sub, 0, Ui.SPACE_4, 0, 0);
         root.addView(sub);
 
         root.addView(buildSearchCard());
@@ -96,13 +98,12 @@ public class MainActivity extends Activity {
         }, true);
         root.addView(row2, toolsRow(true));
 
-        LinearLayout row3 = Ui.row(this);
-        addTile(row3, R.drawable.ic_camera, "Chụp màn hình", new View.OnClickListener() {
-            public void onClick(View v) {
-                openCaptureTab();
-            }
-        }, true);
-        root.addView(row3, toolsRow(true));
+        addWideAction(root, R.drawable.ic_camera, "Chụp màn hình",
+                "Chọn vùng hoặc chụp toàn màn hình", new View.OnClickListener() {
+                    public void onClick(View v) {
+                        openCaptureTab();
+                    }
+                });
 
         root.addView(section("MỞ NHANH"));
 
@@ -127,8 +128,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        TextView author = Ui.text(this, "Developer: " + getString(R.string.developer),
-                11, Ui.MUTED, false);
+        TextView author = Ui.text(this, "Developer: " + getString(R.string.developer), Ui.TEXT_CAPTION, Ui.MUTED, false);
         author.setGravity(Gravity.CENTER_HORIZONTAL);
         author.setLetterSpacing(0.04f);
         LinearLayout.LayoutParams ap = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -137,8 +137,7 @@ public class MainActivity extends Activity {
         author.setLayoutParams(ap);
         root.addView(author);
 
-        TextView licence = Ui.text(this, "Giấy phép & bản quyền \u203a",
-                11, Ui.ACCENT, true);
+        TextView licence = Ui.text(this, "Giấy phép & bản quyền \u203a", Ui.TEXT_CAPTION, Ui.ACCENT, true);
         licence.setGravity(Gravity.CENTER_HORIZONTAL);
         licence.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 4));
         licence.setOnClickListener(new View.OnClickListener() {
@@ -174,17 +173,19 @@ public class MainActivity extends Activity {
 
     private View buildSearchCard() {
         LinearLayout card = Ui.row(this);
-        card.setBackground(Ui.framed(Ui.SURFACE, this, 16));
-        card.setPadding(Ui.dp(this, 14), Ui.dp(this, 13), Ui.dp(this, 14), Ui.dp(this, 13));
+        card.setBackground(Ui.inner(Ui.SURFACE_HI, this));
+        card.setMinimumHeight(Ui.dp(this, 56));
+        card.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_12),
+                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_12));
 
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.ic_quick);
         icon.setColorFilter(Ui.ACCENT);
-        card.addView(icon, Ui.lp(Ui.dp(this, 20), Ui.dp(this, 20)));
+        card.addView(icon, Ui.lp(Ui.dp(this, 22), Ui.dp(this, 22)));
 
         TextView hint = Ui.text(this, "Tìm công cụ...", Ui.TEXT_BODY, Ui.MUTED, false);
         LinearLayout.LayoutParams hp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        hp.leftMargin = Ui.dp(this, 12);
+        hp.leftMargin = Ui.dp(this, Ui.SPACE_12);
         card.addView(hint, hp);
 
         card.addView(Ui.text(this, "Tìm \u203a", Ui.TEXT_BODY, Ui.ACCENT, true));
@@ -198,28 +199,32 @@ public class MainActivity extends Activity {
         Ui.press(card, 0.98f);
         LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.topMargin = Ui.dp(this, 18);
+        p.topMargin = Ui.dp(this, Ui.SPACE_16);
         card.setLayoutParams(p);
         return card;
     }
 
     private View buildSideCard() {
         LinearLayout card = Ui.row(this);
-        card.setBackground(Ui.framed(Ui.SURFACE, this, 18));
-        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14));
+        card.setBackground(Ui.card(Ui.SURFACE, this));
+        card.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_16),
+                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_16));
 
         LinearLayout col = Ui.col(this);
-        col.addView(Ui.text(this, "Thanh bên nổi", Ui.TEXT_BODY, Ui.TEXT, true));
-        sideStatus = Ui.text(this, "", Ui.TEXT_BODY, Ui.MUTED, false);
+        col.addView(Ui.text(this, "Thanh bên nổi", Ui.TEXT_TITLE, Ui.TEXT, true));
+        sideStatus = Ui.text(this, "", Ui.TEXT_CAPTION, Ui.MUTED, false);
         sideStatus.setLayoutParams(Ui.lp());
         Ui.margin(this, sideStatus, 0, 4, 0, 0);
         col.addView(sideStatus);
         card.addView(col, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        sideButton = Ui.text(this, "Bật", Ui.TEXT_BODY, 0xFF0B1020, true);
+        sideButton = Ui.text(this, "Bật", Ui.TEXT_BODY, Ui.ON_ACCENT, true);
         sideButton.setGravity(Gravity.CENTER);
-        sideButton.setBackground(Ui.bg(Ui.ACCENT, this, 18));
-        sideButton.setPadding(Ui.dp(this, 20), Ui.dp(this, 9), Ui.dp(this, 20), Ui.dp(this, 9));
+        sideButton.setBackground(Ui.bg(Ui.ACCENT, this, Ui.RADIUS_PILL));
+        sideButton.setMinWidth(Ui.dp(this, 72));
+        sideButton.setMinHeight(Ui.dp(this, 48));
+        sideButton.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_8),
+                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_8));
         // The whole card is the tap target; a second listener on the pill would
         // start two ripples for one press.
         card.addView(sideButton);
@@ -361,54 +366,94 @@ public class MainActivity extends Activity {
 
     private TextView section(String label) {
         TextView t = Ui.text(this, label, Ui.TEXT_CAPTION, Ui.MUTED, true);
-        t.setLetterSpacing(0.18f);
+        t.setLetterSpacing(0.14f);
         t.setLayoutParams(Ui.lp());
-        Ui.margin(this, t, 2, 26, 0, 10);
+        Ui.margin(this, t, 4, Ui.SPACE_24, 0, Ui.SPACE_8);
         return t;
     }
 
     private LinearLayout.LayoutParams toolsRow(boolean gapAbove) {
         LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (gapAbove) p.topMargin = Ui.dp(this, 12);
+        if (gapAbove) p.topMargin = Ui.dp(this, Ui.SPACE_12);
         return p;
     }
 
     private ImageView addTile(LinearLayout row, int iconRes, String label,
                               View.OnClickListener click, boolean last) {
         LinearLayout tile = Ui.col(this);
-        tile.setBackground(Ui.framed(Ui.SURFACE, this, 20));
-        tile.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
+        tile.setBackground(Ui.card(Ui.SURFACE, this));
+        tile.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_16),
+                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_16));
         tile.setGravity(Gravity.CENTER_HORIZONTAL);
+        tile.setMinimumHeight(Ui.dp(this, 132));
 
         FrameLayout box = new FrameLayout(this);
-        box.setBackground(Ui.bg(Ui.ACCENT_SOFT, this, 15));
+        box.setBackground(Ui.inner(Ui.ACCENT_SOFT, this));
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
         icon.setColorFilter(Ui.ACCENT);
         box.addView(icon, new FrameLayout.LayoutParams(
-                Ui.dp(this, 22), Ui.dp(this, 22), Gravity.CENTER));
-        tile.addView(box, Ui.lp(Ui.dp(this, 46), Ui.dp(this, 46)));
+                Ui.dp(this, 24), Ui.dp(this, 24), Gravity.CENTER));
+        tile.addView(box, Ui.lp(Ui.dp(this, 56), Ui.dp(this, 56)));
 
         TextView name = Ui.text(this, label, Ui.TEXT_BODY, Ui.TEXT, false);
         name.setLayoutParams(Ui.lp());
-        Ui.margin(this, name, 0, 12, 0, 0);
+        Ui.margin(this, name, 0, Ui.SPACE_12, 0, 0);
         tile.addView(name);
 
         tile.setOnClickListener(click);
         tile.setClickable(true);
         Ui.press(tile);
 
-        LinearLayout.LayoutParams p = Ui.lpw(1f, Ui.dp(this, 118));
-        if (!last) p.rightMargin = Ui.dp(this, 12);
+        LinearLayout.LayoutParams p = Ui.lpw(1f, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (!last) p.rightMargin = Ui.dp(this, Ui.SPACE_12);
         row.addView(tile, p);
         return icon;
     }
 
+    /** Full-width action row; keeps the grid from ending in a lone cell. */
+    private void addWideAction(LinearLayout root, int iconRes, String title, String sub,
+                               View.OnClickListener click) {
+        LinearLayout row = Ui.row(this);
+        row.setBackground(Ui.card(Ui.SURFACE, this));
+        row.setPadding(Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_12),
+                Ui.dp(this, Ui.SPACE_16), Ui.dp(this, Ui.SPACE_12));
+        row.setMinimumHeight(Ui.dp(this, 76));
+
+        FrameLayout box = new FrameLayout(this);
+        box.setBackground(Ui.inner(Ui.ACCENT_SOFT, this));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(Ui.ACCENT);
+        box.addView(icon, new FrameLayout.LayoutParams(
+                Ui.dp(this, 24), Ui.dp(this, 24), Gravity.CENTER));
+        row.addView(box, Ui.lp(Ui.dp(this, 48), Ui.dp(this, 48)));
+
+        LinearLayout text = Ui.col(this);
+        text.addView(Ui.text(this, title, Ui.TEXT_BODY, Ui.TEXT, true));
+        TextView s = Ui.text(this, sub, Ui.TEXT_CAPTION, Ui.MUTED, false);
+        s.setLayoutParams(Ui.lp());
+        Ui.margin(this, s, 0, 2, 0, 0);
+        text.addView(s);
+        LinearLayout.LayoutParams tp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tp.leftMargin = Ui.dp(this, Ui.SPACE_12);
+        row.addView(text, tp);
+
+        row.addView(Ui.text(this, "\u203A", Ui.TEXT_TITLE, Ui.MUTED, false));
+        row.setOnClickListener(click);
+        row.setClickable(true);
+        Ui.press(row, 0.98f);
+        LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.topMargin = Ui.dp(this, Ui.SPACE_12);
+        root.addView(row, p);
+    }
+
     private void addLink(LinearLayout root, int iconRes, String label, View.OnClickListener click) {
         LinearLayout r = Ui.row(this);
-        r.setBackground(Ui.framed(Ui.SURFACE, this, 16));
-        r.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 14), 0);
+        r.setBackground(Ui.inner(Ui.SURFACE, this));
+        r.setPadding(Ui.dp(this, Ui.SPACE_16), 0, Ui.dp(this, Ui.SPACE_12), 0);
 
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
@@ -417,17 +462,17 @@ public class MainActivity extends Activity {
 
         TextView name = Ui.text(this, label, Ui.TEXT_BODY, Ui.TEXT, false);
         LinearLayout.LayoutParams np = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        np.leftMargin = Ui.dp(this, 14);
+        np.leftMargin = Ui.dp(this, Ui.SPACE_12);
         name.setLayoutParams(np);
         r.addView(name);
 
-        r.addView(Ui.text(this, "\u203A", 20, Ui.MUTED, false));
+        r.addView(Ui.text(this, "\u203A", Ui.TEXT_TITLE, Ui.MUTED, false));
 
         r.setOnClickListener(click);
         r.setClickable(true);
         Ui.press(r, 0.98f);
-        LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 58));
-        p.topMargin = Ui.dp(this, 8);
+        LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 56));
+        p.topMargin = Ui.dp(this, Ui.SPACE_8);
         root.addView(r, p);
     }
 

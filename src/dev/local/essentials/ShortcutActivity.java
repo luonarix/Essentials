@@ -23,6 +23,7 @@ public class ShortcutActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Ui.apply(this);
         String action = getIntent() == null ? null : getIntent().getStringExtra("action");
         if (action == null && getIntent() != null && getIntent().getAction() != null) {
             String a = getIntent().getAction();
