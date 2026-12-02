@@ -150,6 +150,7 @@ public class SidebarService extends Service {
         }
     };
 
+    private android.content.res.Resources scaledResources;
     private WindowManager wm;
     private View handle;
     private WindowManager.LayoutParams handleParams;
@@ -247,6 +248,19 @@ public class SidebarService extends Service {
     // ------------------------------------------------------------ lifecycle
 
     @Override
+    protected void attachBaseContext(android.content.Context base) {
+        android.content.Context wrapped = UiScale.wrap(base);
+        super.attachBaseContext(wrapped);
+        scaledResources = wrapped.getResources();
+    }
+
+    /** Always read the scaled resources, even after a system density change. */
+    @Override
+    public android.content.res.Resources getResources() {
+        return scaledResources != null ? scaledResources : super.getResources();
+    }
+
+    @Override
     public IBinder onBind(Intent intent) {
         return null;
     }
@@ -331,6 +345,13 @@ public class SidebarService extends Service {
         lastConfigDensity = dpi;
         if (autoRunning) stopAuto(true);
         FrameMeter.begin(this, "rotate");
+        // The wrapped resources are rebuilt from the app context so the new
+        // system density is scaled once, not compounded.
+        try {
+            android.content.Context fresh = UiScale.wrap(getApplicationContext());
+            scaledResources = fresh.getResources();
+        } catch (Throwable ignored) {
+        }
         applyPalette();
         resetSidebar();
         handler.postDelayed(new Runnable() {
@@ -435,6 +456,30 @@ public class SidebarService extends Service {
 
     static boolean running() {
         return current != null;
+    }
+
+    /**
+     * Rebuilds the overlay after the UI-scale preference changed. Recreating
+     * the service is the only way to re-run attachBaseContext, so the floating
+     * windows pick up the new density instead of mixing scales.
+     */
+    static void refreshScale() {
+        final SidebarService s = current;
+        if (s == null) return;
+        final boolean on = Side.on(s);
+        final android.content.Context app = s.getApplicationContext();
+        s.stopSelf();
+        if (!on) return;
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            public void run() {
+                try {
+                    Intent i = new Intent(app, SidebarService.class);
+                    if (Build.VERSION.SDK_INT >= 26) app.startForegroundService(i);
+                    else app.startService(i);
+                } catch (Throwable ignored) {
+                }
+            }
+        }, 300);
     }
 
     /** Rebuilds the overlay after the light/dark or accent setting changed. */
@@ -3732,7 +3777,7 @@ public class SidebarService extends Service {
             }
         });
         row.addView(sw, new LinearLayout.LayoutParams(
-                dp(56), dp(Theme.TOUCH_MIN)));
+                dp(56), Theme.touch(this)));
 
         final TextView handle = Ui.text(this, "\u2261", Ui.TEXT_TITLE, Ui.MUTED, false);
         handle.setGravity(Gravity.CENTER);

@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** Floating picker that appends a "app:&lt;pkg&gt;" shortcut to the sidebar. */
-public class AddShortcutActivity extends Activity {
+public class AddShortcutActivity extends ScaledActivity {
 
     private LinearLayout list;
     private List<Apps.App> apps;

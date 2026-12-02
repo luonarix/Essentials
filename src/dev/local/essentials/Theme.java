@@ -281,6 +281,11 @@ final class Theme {
 
     // ------------------------------------------------------------ colour math
 
+    /** Minimum touch size in px, floored to 44dp of the original density. */
+    static int touch(Context c) {
+        return dp(c, UiScale.touchDp(c));
+    }
+
     static int dp(Context c, float v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
     }

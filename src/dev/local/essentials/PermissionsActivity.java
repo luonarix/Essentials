@@ -20,7 +20,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /** One place that shows every system permission the app can use. */
-public class PermissionsActivity extends Activity {
+public class PermissionsActivity extends ScaledActivity {
 
     private static final int REQ_CAMERA = 71;
     private static final int REQ_NOTIF = 72;

@@ -14,7 +14,7 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
-public class StopwatchActivity extends Activity {
+public class StopwatchActivity extends ScaledActivity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long base;

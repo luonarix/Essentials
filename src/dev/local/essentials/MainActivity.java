@@ -23,7 +23,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ScaledActivity {
 
     private static final int REQ_CAMERA = 42;
     private static final int REQ_NOTIF = 43;
@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
         TextView licence = Ui.text(this, "Giấy phép & bản quyền \u203A",
                 Theme.TEXT_CAPTION, Theme.ACCENT, true);
         licence.setGravity(Gravity.CENTER_HORIZONTAL);
-        licence.setMinHeight(Theme.dp(this, Theme.TOUCH_MIN));
+        licence.setMinHeight(Theme.touch(this));
         licence.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 open(AboutActivity.class);
@@ -257,7 +257,7 @@ public class MainActivity extends Activity {
         sideSwitch = new Kit.SwitchView(this);
         sideSwitch.setLabel("Thanh bên nổi");
         top.addView(sideSwitch, new LinearLayout.LayoutParams(
-                Theme.dp(this, 56), Theme.dp(this, Theme.TOUCH_MIN)));
+                Theme.dp(this, 56), Theme.touch(this)));
         card.addView(top);
 
         TextView counts = Ui.text(this,
@@ -406,7 +406,7 @@ public class MainActivity extends Activity {
         }
 
         LinearLayout head = Ui.row(this);
-        head.setMinimumHeight(Theme.dp(this, Theme.TOUCH_MIN));
+        head.setMinimumHeight(Theme.touch(this));
         head.setPadding(Theme.dp(this, Theme.SPACE_8), 0,
                 Theme.dp(this, Theme.SPACE_8), 0);
         head.addView(Ui.text(this, name, Theme.TEXT_BODY, Theme.TEXT, true),

@@ -14,7 +14,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /** Copyright and licence notice, opened from the main screen footer. */
-public class AboutActivity extends Activity {
+public class AboutActivity extends ScaledActivity {
 
     @Override
     protected void onCreate(Bundle state) {

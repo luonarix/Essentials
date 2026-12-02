@@ -25,7 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** One search box for every tool, grouped by category, accents ignored. */
-public class SearchActivity extends Activity {
+public class SearchActivity extends ScaledActivity {
 
     private EditText input;
     private LinearLayout results;

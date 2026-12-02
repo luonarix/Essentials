@@ -17,7 +17,7 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
-public class ConverterActivity extends Activity {
+public class ConverterActivity extends ScaledActivity {
 
     private static final String[] CATS = {"Độ dài", "Khối lượng", "Nhiệt độ"};
 

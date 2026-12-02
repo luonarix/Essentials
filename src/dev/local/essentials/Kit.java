@@ -96,7 +96,7 @@ final class Kit {
     static TextView primaryButton(Context c, String text, View.OnClickListener click) {
         TextView t = Ui.text(c, text, Theme.TEXT_BODY, Theme.ON_ACCENT, true);
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        t.setMinHeight(Theme.touch(c));
         t.setPadding(Theme.dp(c, Theme.SPACE_24), Theme.dp(c, Theme.SPACE_8),
                 Theme.dp(c, Theme.SPACE_24), Theme.dp(c, Theme.SPACE_8));
         t.setBackground(Theme.pill(c, Theme.ACCENT));
@@ -108,7 +108,7 @@ final class Kit {
     static TextView tonalButton(Context c, String text, View.OnClickListener click) {
         TextView t = Ui.text(c, text, Theme.TEXT_BODY, Theme.TEXT, true);
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        t.setMinHeight(Theme.touch(c));
         t.setPadding(Theme.dp(c, Theme.SPACE_24), Theme.dp(c, Theme.SPACE_8),
                 Theme.dp(c, Theme.SPACE_24), Theme.dp(c, Theme.SPACE_8));
         t.setBackground(Theme.pill(c, Theme.SURFACE_HIGHEST));
@@ -129,8 +129,8 @@ final class Kit {
     static FrameLayout iconButton(Context c, View glyph, String label,
                                   View.OnClickListener click) {
         FrameLayout box = new FrameLayout(c);
-        box.setMinimumWidth(Theme.dp(c, Theme.TOUCH_MIN));
-        box.setMinimumHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        box.setMinimumWidth(Theme.touch(c));
+        box.setMinimumHeight(Theme.touch(c));
         box.setContentDescription(label);
         box.setClickable(true);
         box.setFocusable(true);
@@ -153,8 +153,8 @@ final class Kit {
     static FrameLayout iconButtonText(Context c, TextView inside, String label,
                                       View.OnClickListener click) {
         FrameLayout box = new FrameLayout(c);
-        box.setMinimumWidth(Theme.dp(c, Theme.TOUCH_MIN));
-        box.setMinimumHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        box.setMinimumWidth(Theme.touch(c));
+        box.setMinimumHeight(Theme.touch(c));
         box.setContentDescription(label);
         box.setClickable(true);
         box.setFocusable(true);
@@ -172,7 +172,7 @@ final class Kit {
         TextView t = Ui.text(c, selected ? "\u2713 " + text : text,
                 Theme.TEXT_CAPTION, selected ? Theme.TEXT : Theme.MUTED, true);
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        t.setMinHeight(Theme.touch(c));
         t.setPadding(Theme.dp(c, Theme.SPACE_16), Theme.dp(c, Theme.SPACE_8),
                 Theme.dp(c, Theme.SPACE_16), Theme.dp(c, Theme.SPACE_8));
         t.setBackground(Theme.pill(c, selected ? Theme.ACCENT_SOFT : Theme.SURFACE_HI));
@@ -190,7 +190,7 @@ final class Kit {
     static LinearLayout listRow(Context c, int iconRes, String title, String desc,
                                 View action) {
         LinearLayout row = Ui.row(c);
-        row.setMinimumHeight(Theme.dp(c, 64));
+        row.setMinimumHeight(Math.max(Theme.dp(c, 56), Theme.touch(c)));
         row.setPadding(Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8),
                 Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8));
         row.setBackground(Theme.inner(c));
@@ -234,7 +234,7 @@ final class Kit {
     static LinearLayout toggleRow(Context c, int iconRes, String title, String desc,
                                   boolean checked, OnChecked cb) {
         LinearLayout row = Ui.row(c);
-        row.setMinimumHeight(Theme.dp(c, 64));
+        row.setMinimumHeight(Math.max(Theme.dp(c, 56), Theme.touch(c)));
         row.setPadding(Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8),
                 Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8));
         row.setBackground(Theme.inner(c));
@@ -271,7 +271,7 @@ final class Kit {
         sw.setChecked(checked, false);
         if (cb != null) sw.setOnChecked(cb);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
-                Theme.dp(c, 56), Theme.dp(c, Theme.TOUCH_MIN));
+                Math.max(Theme.dp(c, 56), Theme.touch(c)), Theme.touch(c));
         sp.leftMargin = Theme.dp(c, Theme.SPACE_8);
         row.addView(sw, sp);
         return row;
@@ -295,7 +295,7 @@ final class Kit {
 
         LinearLayout head = Ui.row(c);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
-                Theme.dp(c, Theme.TOUCH_MIN), Theme.dp(c, Theme.TOUCH_MIN));
+                Theme.touch(c), Theme.touch(c));
         TextView name = Ui.text(c, label, Theme.TEXT_BODY, Theme.TEXT, false);
         name.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(name, new LinearLayout.LayoutParams(
@@ -314,7 +314,7 @@ final class Kit {
         bar.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
         bar.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE_HIGHEST));
         bar.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
-        bar.setMinimumHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        bar.setMinimumHeight(Theme.touch(c));
         bar.setContentDescription(label);
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
@@ -338,7 +338,7 @@ final class Kit {
                                 final String suffix, final OnValue cb) {
         final int[] current = {clamp(value, min, max)};
         LinearLayout row = Ui.row(c);
-        row.setMinimumHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        row.setMinimumHeight(Theme.touch(c));
 
         final TextView readout = Ui.text(c, current[0] + (suffix == null ? "" : suffix),
                 Theme.TEXT_TITLE, Theme.TEXT, true);
@@ -393,7 +393,7 @@ final class Kit {
             final TextView t = Ui.text(c, options[i], Theme.TEXT_CAPTION,
                     i == selected ? Theme.TEXT : Theme.MUTED, i == selected);
             t.setGravity(Gravity.CENTER);
-            t.setMinHeight(Theme.dp(c, Theme.TOUCH_MIN));
+            t.setMinHeight(Theme.touch(c));
             t.setPadding(Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_4),
                     Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_4));
             t.setBackground(i == selected ? Theme.pill(c, Theme.SURFACE_HIGHEST)
@@ -493,8 +493,8 @@ final class Kit {
             super(c);
             setClickable(true);
             setFocusable(true);
-            setMinimumWidth(Theme.dp(c, 56));
-            setMinimumHeight(Theme.dp(c, Theme.TOUCH_MIN));
+            setMinimumWidth(Math.max(Theme.dp(c, 56), Theme.touch(c)));
+            setMinimumHeight(Theme.touch(c));
             paint.setStyle(Paint.Style.FILL);
             glyph.setStyle(Paint.Style.STROKE);
             glyph.setStrokeCap(Paint.Cap.ROUND);

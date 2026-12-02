@@ -17,7 +17,7 @@ import android.widget.Toast;
  * Hidden developer screen: long-press the version in the licence screen.
  * Holds the frame profiler and a shortcut to the component gallery.
  */
-public class DevToolsActivity extends Activity {
+public class DevToolsActivity extends ScaledActivity {
 
     private TextView summary;
     private final Handler handler = new Handler(Looper.getMainLooper());

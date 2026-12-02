@@ -27,7 +27,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-public class NotesActivity extends Activity {
+public class NotesActivity extends ScaledActivity {
 
     private static final int REQ_EXPORT = 91;
 

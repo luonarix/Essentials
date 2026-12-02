@@ -8,6 +8,8 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -32,7 +34,7 @@ import java.util.Locale;
  * reorder them with the handles, and back up or restore every setting as a
  * single JSON file.
  */
-public class FeaturesActivity extends Activity {
+public class FeaturesActivity extends ScaledActivity {
 
     private static final int REQ_BACKUP = 81;
     private static final int REQ_RESTORE = 82;
@@ -41,6 +43,8 @@ public class FeaturesActivity extends Activity {
     private TextView summary;
     private EditText search;
     private String query = "";
+    private final Handler scaleHandler = new Handler(Looper.getMainLooper());
+    private Runnable scaleApply;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -106,7 +110,7 @@ public class FeaturesActivity extends Activity {
         search.setHintTextColor(Theme.MUTED);
         search.setHint("Tìm công cụ...");
         search.setTextSize(Theme.TEXT_BODY);
-        search.setMinHeight(Theme.dp(this, Theme.TOUCH_MIN));
+        search.setMinHeight(Theme.touch(this));
         search.setPadding(Theme.dp(this, Theme.SPACE_16), Theme.dp(this, Theme.SPACE_8),
                 Theme.dp(this, Theme.SPACE_16), Theme.dp(this, Theme.SPACE_8));
         search.setContentDescription("Tìm công cụ");
@@ -148,6 +152,50 @@ public class FeaturesActivity extends Activity {
         tp.bottomMargin = Theme.dp(this, Theme.SPACE_12);
         card.addView(theme, tp);
 
+        final TextView scaleValue = Ui.text(this,
+                UiScale.label(this) + " · " + effectiveScaleText(),
+                Theme.TEXT_CAPTION, Theme.MUTED, false);
+        LinearLayout.LayoutParams svp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        svp.topMargin = Theme.dp(this, Theme.SPACE_8);
+        card.addView(scaleValue, svp);
+
+        TextView scaleTitle = Ui.text(this, "Cỡ giao diện", Theme.TEXT_BODY,
+                Theme.TEXT, true);
+        LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stp.topMargin = Theme.dp(this, Theme.SPACE_12);
+        card.addView(scaleTitle, stp);
+
+        View slider = Kit.sliderRow(this, "Tỉ lệ", 60, 100,
+                Math.round(UiScale.user(this) * 100), "%", new Kit.OnValue() {
+                    public void onValueChanged(int value) {
+                        UiScale.setUser(FeaturesActivity.this, value / 100f);
+                        scaleValue.setText(UiScale.label(FeaturesActivity.this)
+                                + " · " + effectiveScaleText());
+                        scheduleScaleApply();
+                    }
+                });
+        card.addView(slider);
+
+        TextView scaleNote = Ui.text(this,
+                "Giao diện nhỏ hơn hệ thống, tự điều chỉnh theo kích thước máy. "
+                        + "Chữ và vùng chạm luôn giữ ở mức đọc và bấm được.",
+                Theme.TEXT_CAPTION, Theme.MUTED, false);
+        scaleNote.setLineSpacing(Theme.dp(this, 2), 1f);
+        LinearLayout.LayoutParams snp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        snp.topMargin = Theme.dp(this, Theme.SPACE_4);
+        snp.bottomMargin = Theme.dp(this, Theme.SPACE_12);
+        card.addView(scaleNote, snp);
+
+        LinearLayout divider = new LinearLayout(this);
+        divider.setBackgroundColor(Theme.OUTLINE);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Theme.dp(this, 0.6f)));
+        dlp.bottomMargin = Theme.dp(this, Theme.SPACE_12);
+        card.addView(divider, dlp);
+
         if (Build.VERSION.SDK_INT >= 31) {
             LinearLayout row = Kit.toggleRow(this, R.drawable.ic_settings,
                     "Màu theo hình nền", "Lấy màu nhấn từ hệ thống",
@@ -172,6 +220,33 @@ public class FeaturesActivity extends Activity {
             card.addView(note);
         }
         return card;
+    }
+
+    /** Human readable final factor: user slider x device factor. */
+    private String effectiveScaleText() {
+        float device = UiScale.deviceFactor(this);
+        float total = UiScale.factor(this);
+        return "máy " + Math.round(device * 100) + "% · thực tế "
+                + Math.round(total * 100) + "%";
+    }
+
+    /** Waits for the slider to settle, then rebuilds once with the new density. */
+    private void scheduleScaleApply() {
+        if (scaleApply != null) scaleHandler.removeCallbacks(scaleApply);
+        scaleApply = new Runnable() {
+            public void run() {
+                Ui.apply(FeaturesActivity.this);
+                SidebarService.refreshScale();
+                recreate();
+            }
+        };
+        scaleHandler.postDelayed(scaleApply, 450);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (scaleApply != null) scaleHandler.removeCallbacks(scaleApply);
+        super.onDestroy();
     }
 
     private View dataCard() {
@@ -322,13 +397,13 @@ public class FeaturesActivity extends Activity {
             }
         });
         row.addView(sw, new LinearLayout.LayoutParams(
-                Theme.dp(this, 56), Theme.dp(this, Theme.TOUCH_MIN)));
+                Theme.dp(this, 56), Theme.touch(this)));
 
         final TextView handle = Ui.text(this, "\u2261", Theme.TEXT_TITLE,
                 Theme.MUTED, false);
         handle.setGravity(Gravity.CENTER);
-        handle.setMinWidth(Theme.dp(this, Theme.TOUCH_MIN));
-        handle.setMinHeight(Theme.dp(this, Theme.TOUCH_MIN));
+        handle.setMinWidth(Theme.touch(this));
+        handle.setMinHeight(Theme.touch(this));
         handle.setContentDescription("Kéo để đổi thứ tự " + item.label);
         handle.setOnTouchListener(new View.OnTouchListener() {
             float downY;
