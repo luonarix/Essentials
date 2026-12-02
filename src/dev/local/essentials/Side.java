@@ -122,6 +122,7 @@ final class Side {
     /**
      * v1.4.0 slims the sidebar to 27 tools: folded ids are remapped, removed
      * ids are dropped from the dock order, pinned list and disabled list.
+     * Shortcuts the user added ("app:package") are always kept.
      */
     static void ensureTrim140(Context c) {
         SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
@@ -131,7 +132,8 @@ final class Side {
             String mapped = "#quicknote".equals(id) || "#notes".equals(id) ? "#notes"
                     : "#toasttimer".equals(id) || "#timers".equals(id) ? "#timers"
                     : "#farm".equals(id) || "#tally".equals(id) ? "#tally" : id;
-            if (!isBuiltin(mapped) || next.contains(mapped)) continue;
+            boolean keep = isBuiltin(mapped) || mapped.startsWith("app:");
+            if (!keep || next.contains(mapped)) continue;
             next.add(mapped);
         }
         if (!ids.equals(next)) setItems(c, next);
@@ -142,7 +144,7 @@ final class Side {
             StringBuilder sb = new StringBuilder();
             for (String s : raw.split(",")) {
                 String id = s.trim();
-                if (id.isEmpty() || !isBuiltin(id)) continue;
+                if (id.isEmpty() || (!isBuiltin(id) && !id.startsWith("app:"))) continue;
                 if (sb.length() > 0) sb.append(',');
                 sb.append(id);
             }

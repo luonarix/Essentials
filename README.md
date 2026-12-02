@@ -13,7 +13,7 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 
 - **Tác giả:** Nguyễn Nhật Minh Hoàng
 - **Nền tảng:** Android 7.0 (API 24) trở lên
-- **Phiên bản:** 1.4.0 — 27 công cụ, đánh số lại từ dòng 9.x (bản 10.0 cũ nay là 1.0.0)
+- **Phiên bản:** 1.4.1 — 27 công cụ, đánh số lại từ dòng 9.x (bản 10.0 cũ nay là 1.0.0)
 
 ---
 
@@ -131,6 +131,14 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 - **Khung chọn vùng full màn hình**: ẩn thanh thông báo và thanh điều hướng
   trong lúc chọn, ảnh giữ đúng tỉ lệ (không còn bị xẹp), và vùng lưu khớp chính
   xác với khung đang nhìn.
+
+### Bản 1.4.1
+
+- **Giữ lối tắt ứng dụng đã thêm**: bản 1.4.0 khi dọn danh sách thanh bên đã
+  lọc nhầm các mục `app:<package>` do người dùng tự thêm. Giờ bước dọn chỉ bỏ
+  những công cụ đã gỡ, còn lối tắt ứng dụng luôn được giữ, kể cả trong danh
+  sách ghim và danh sách tắt. Máy đã mất lối tắt cần thêm lại hoặc khôi phục
+  từ tệp sao lưu cũ **sau khi** cài bản này.
 
 ### Bản 1.4.0
 
