@@ -13,7 +13,7 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 
 - **Tác giả:** Nguyễn Nhật Minh Hoàng
 - **Nền tảng:** Android 7.0 (API 24) trở lên
-- **Phiên bản:** 1.4.1 — 27 công cụ, đánh số lại từ dòng 9.x (bản 10.0 cũ nay là 1.0.0)
+- **Phiên bản:** 1.5.0 — 27 công cụ, đánh số lại từ dòng 9.x (bản 10.0 cũ nay là 1.0.0)
 
 ---
 
@@ -131,6 +131,27 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 - **Khung chọn vùng full màn hình**: ẩn thanh thông báo và thanh điều hướng
   trong lúc chọn, ảnh giữ đúng tỉ lệ (không còn bị xẹp), và vùng lưu khớp chính
   xác với khung đang nhìn.
+
+### Bản 1.5.0
+
+- **Sửa mất lối tắt ứng dụng**: bước dọn danh sách không còn xoá mục
+  `app:<package>`; ghim của công cụ đã gộp được chuyển theo
+  (`#quicknote` → `#notes`, `#toasttimer` → `#timers`, `#farm` → `#tally`), và
+  số đếm cũ được đưa vào ô trống đầu tiên thay vì bỏ. Quá trình dọn chỉ chạy
+  một lần, có chạy lại sau khi khôi phục bản sao lưu cũ.
+- **Tự động chạm an toàn hơn**: dừng khi mở chụp màn hình, thước đo, màn hình
+  đen, khi xoay màn hình hoặc tắt màn hình; nút menu tắt sáng đúng lúc.
+- **HUD tiếp tục cập nhật** sau khi tay nắm quay lại từ chế độ chụp.
+- **Mật khẩu không lưu lại**: chép mật khẩu vừa tạo không ghi vào lịch sử
+  clipboard hay tệp sao lưu; trên Android 13+ clip được đánh dấu nhạy cảm.
+- **Chuyển động thống nhất**: thêm token thời lượng 90/200/300ms và hai
+  interpolator chuẩn; khi hệ thống tắt hiệu ứng ứng dụng chuyển thẳng tới trạng
+  thái cuối. Animation trên view bị gỡ khỏi cửa sổ được huỷ.
+- **Giao diện thích ứng**: thang khoảng cách 4/8/12/16/24dp và cỡ chữ
+  caption/body/title; vùng chạm tối thiểu 48dp; nút bật/tắt có dấu chấm và mô
+  tả trạng thái ngoài màu; tab/dock bỏ chiều cao cố định và cuộn theo màn hình;
+  thanh bên dựng lại khi đổi cỡ chữ hoặc mật độ điểm ảnh; nhãn dài xuống 2 dòng;
+  nhãn thước đo tự giãn bước ở màn hình mật độ thấp.
 
 ### Bản 1.4.1
 
@@ -345,7 +366,6 @@ Yêu cầu: JDK 21, `aapt2` + `zipalign` (arm64 static), `d8.jar` + `apksigner.j
 - Khoá cảm ứng chỉ chặn chạm của ứng dụng; cử chỉ thanh trạng thái / rèm của
   hệ thống vẫn hoạt động.
 - Cờ giữ sáng màn hình trên overlay có thể bị một số ROM bỏ qua.
-- Chưa hỗ trợ kéo-thả sắp xếp lại mục trong menu.
 
 ---
 
@@ -354,8 +374,11 @@ Yêu cầu: JDK 21, `aapt2` + `zipalign` (arm64 static), `d8.jar` + `apksigner.j
 Issue và pull request đều được hoan nghênh. Khi sửa code, giữ đúng phong cách hiện
 tại: Java 8, không lambda, không thư viện ngoài, toàn bộ UI tạo bằng code.
 
-Bằng việc gửi issue hoặc pull request, bạn đồng ý cho tác giả sử dụng nội dung
-đóng góp đó trong dự án mà không kèm điều kiện gì thêm.
+Pull request chỉ là đề xuất: việc gửi mã không tự động cấp quyền phân phối lại.
+Mã được chấp nhận sẽ thuộc dự án và chỉ được dùng theo [LICENSE](LICENSE) của
+kho này — không được phát hành lại, fork thành sản phẩm riêng hay phân phối APK
+đã sửa. Bằng việc gửi issue hoặc pull request, bạn đồng ý cho tác giả sử dụng nội
+dung đóng góp đó theo các điều khoản này.
 
 ## Giấy phép
 
