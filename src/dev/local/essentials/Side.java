@@ -119,21 +119,42 @@ final class Side {
         sp.edit().putBoolean("hud_added", true).apply();
     }
 
+    /** Maps a tool that was folded into another one, or returns id unchanged. */
+    private static String fold(String id) {
+        if ("#quicknote".equals(id)) return "#notes";
+        if ("#toasttimer".equals(id)) return "#timers";
+        if ("#farm".equals(id)) return "#tally";
+        return id;
+    }
+
+    /** A tool id we still ship, or a user shortcut ("app:"). */
+    private static boolean keepId(String id) {
+        return isBuiltin(id) || id.startsWith("app:");
+    }
+
     /**
-     * v1.4.0 slims the sidebar to 27 tools: folded ids are remapped, removed
-     * ids are dropped from the dock order, pinned list and disabled list.
-     * Shortcuts the user added ("app:package") are always kept.
+     * One-time clean-up for the 1.4.0 tool list: folded ids are remapped,
+     * removed ids are dropped, and user shortcuts ("app:...") are always kept.
      */
     static void ensureTrim140(Context c) {
+        SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        if (sp.getBoolean("trim_140", false)) return;
+        trim140(c);
+        sp.edit().putBoolean("trim_140", true).apply();
+    }
+
+    /** Runs the 1.4.0 clean-up again, e.g. after restoring an older backup. */
+    static void reapplyTrim140(Context c) {
+        trim140(c);
+    }
+
+    private static void trim140(Context c) {
         SharedPreferences sp = c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         List<String> ids = items(c);
         List<String> next = new ArrayList<>();
         for (String id : ids) {
-            String mapped = "#quicknote".equals(id) || "#notes".equals(id) ? "#notes"
-                    : "#toasttimer".equals(id) || "#timers".equals(id) ? "#timers"
-                    : "#farm".equals(id) || "#tally".equals(id) ? "#tally" : id;
-            boolean keep = isBuiltin(mapped) || mapped.startsWith("app:");
-            if (!keep || next.contains(mapped)) continue;
+            String mapped = fold(id);
+            if (!keepId(mapped) || next.contains(mapped)) continue;
             next.add(mapped);
         }
         if (!ids.equals(next)) setItems(c, next);
@@ -141,25 +162,34 @@ final class Side {
         SharedPreferences fp = c.getSharedPreferences(Modules.PREF, Context.MODE_PRIVATE);
         for (String key : new String[]{Modules.KEY_DISABLED, Modules.KEY_PINNED}) {
             String raw = fp.getString(key, "");
-            StringBuilder sb = new StringBuilder();
+            List<String> kept = new ArrayList<>();
             for (String s : raw.split(",")) {
-                String id = s.trim();
-                if (id.isEmpty() || (!isBuiltin(id) && !id.startsWith("app:"))) continue;
+                String id = fold(s.trim());
+                if (id.isEmpty() || !keepId(id) || kept.contains(id)) continue;
+                kept.add(id);
+            }
+            StringBuilder sb = new StringBuilder();
+            for (String id : kept) {
                 if (sb.length() > 0) sb.append(',');
                 sb.append(id);
             }
             if (!raw.equals(sb.toString())) fp.edit().putString(key, sb.toString()).apply();
         }
 
-        // Fold the old single tally and the old quick-reminder text into the
-        // merged tools so nothing typed before the update disappears.
+        // Carry the old single tally into the first free counter slot instead
+        // of dropping it when the farm counter already had a value.
         int tally = sp.getInt("tally", 0);
-        SharedPreferences farm = c.getSharedPreferences("farm", Context.MODE_PRIVATE);
-        if (tally > 0 && farm.getInt("val0", 0) == 0) {
-            farm.edit().putInt("val0", tally).apply();
+        if (tally > 0) {
+            SharedPreferences farm = c.getSharedPreferences("farm", Context.MODE_PRIVATE);
+            for (int i = 0; i < 3; i++) {
+                if (farm.getInt("val" + i, 0) != 0) continue;
+                farm.edit().putInt("val" + i, tally).apply();
+                break;
+            }
         }
-        if (sp.getInt("tally", 0) != 0) sp.edit().remove("tally").apply();
+        if (tally != 0) sp.edit().remove("tally").apply();
 
+        // Keep the old quick-reminder text in the merged multi-timer.
         if (timerNote(c).isEmpty()) {
             String oldText = c.getSharedPreferences("reminder", Context.MODE_PRIVATE)
                     .getString("text", "");

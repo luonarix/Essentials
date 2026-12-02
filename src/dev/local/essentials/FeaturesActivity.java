@@ -327,6 +327,7 @@ public class FeaturesActivity extends Activity {
     private void doRestore(String json) {
         try {
             int n = Backup.restoreJson(this, json);
+            Side.reapplyTrim140(this);
             render();
             restartSidebar();
             toast("Đã khôi phục " + n + " mục cài đặt");
