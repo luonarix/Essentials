@@ -9,7 +9,6 @@ import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
 
 /**
  * Pure-SDK touch ripple: a translucent white circle that grows from the exact
@@ -25,7 +24,7 @@ final class TouchFade extends Drawable implements ValueAnimator.AnimatorUpdateLi
 
     /** Peak white alpha: 0x55 = 85/255, i.e. #55FFFFFF. */
     private static final int PEAK_ALPHA = 0x55;
-    private static final int DURATION_MS = 310;
+    private static final int DURATION_MS = Ui.MOTION_SLOW;
 
     private final View host;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -46,7 +45,7 @@ final class TouchFade extends Drawable implements ValueAnimator.AnimatorUpdateLi
      * call on every ACTION_DOWN; the helper is created once and reused.
      */
     static void play(View v, float x, float y) {
-        if (v == null) return;
+        if (v == null || !Ui.motionEnabled(v.getContext())) return;
         Object tag = v.getTag(R.id.tag_touch_fade);
         TouchFade fade;
         if (tag instanceof TouchFade) {
@@ -89,7 +88,7 @@ final class TouchFade extends Drawable implements ValueAnimator.AnimatorUpdateLi
         radius = 0f;
         anim = ValueAnimator.ofFloat(0f, 1f);
         anim.setDuration(DURATION_MS);
-        anim.setInterpolator(new DecelerateInterpolator(2.2f));
+        anim.setInterpolator(Ui.emphasizedDecelerate());
         anim.addUpdateListener(this);
         anim.start();
     }

@@ -7,7 +7,9 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.Interpolator;
+import android.view.animation.PathInterpolator;
+import android.provider.Settings;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -103,16 +105,65 @@ final class Ui {
 
     // ------------------------------------------------------------ motion
 
+    /** Motion tokens: every animation in the app picks one of these. */
+    static final int MOTION_FAST = 90;
+    static final int MOTION_BASE = 200;
+    static final int MOTION_SLOW = 300;
+
     /** Distance every "rise" animation travels, in dp. */
     static final float RISE_DP = 14f;
 
+    private static Interpolator emphasizedDecelerate;
+    private static Interpolator standard;
+
+    /** Material "emphasized decelerate": quick start, long soft landing. */
+    static Interpolator emphasizedDecelerate() {
+        if (emphasizedDecelerate == null) {
+            emphasizedDecelerate = new PathInterpolator(0.05f, 0.7f, 0.1f, 1f);
+        }
+        return emphasizedDecelerate;
+    }
+
+    /** Material "standard": balanced in and out, used for plain transitions. */
+    static Interpolator standard() {
+        if (standard == null) {
+            standard = new PathInterpolator(0.2f, 0f, 0f, 1f);
+        }
+        return standard;
+    }
+
+    /**
+     * False when the system animation scale is 0 ("Remove animations" or a
+     * battery saver). Effects jump to their final state instead of playing.
+     */
+    static boolean motionEnabled(Context c) {
+        if (c == null) return true;
+        try {
+            float scale = Settings.Global.getFloat(c.getContentResolver(),
+                    Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+            return scale > 0f;
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /** Cancels any running animator so a detached view stops ticking. */
+    static void cancel(View v) {
+        if (v != null) v.animate().cancel();
+    }
+
     /** Single element: fade in while sliding up a little. */
     static void rise(View v, int delay) {
-        rise(v, delay, 260);
+        rise(v, delay, MOTION_SLOW);
     }
 
     static void rise(View v, int delay, int duration) {
         if (v == null) return;
+        if (!motionEnabled(v.getContext())) {
+            v.setAlpha(1f);
+            v.setTranslationY(0f);
+            return;
+        }
         v.setAlpha(0f);
         v.setTranslationY(dp(v.getContext(), RISE_DP));
         v.animate()
@@ -120,7 +171,7 @@ final class Ui {
                 .translationY(0f)
                 .setStartDelay(delay)
                 .setDuration(duration)
-                .setInterpolator(new DecelerateInterpolator(2f))
+                .setInterpolator(emphasizedDecelerate())
                 .start();
     }
 
@@ -132,12 +183,21 @@ final class Ui {
         if (parent == null) return;
         int n = parent.getChildCount();
         if (n == 0) return;
-        if (n > 12) step = Math.max(8, 300 / n);
+        if (!motionEnabled(parent.getContext())) {
+            for (int i = 0; i < n; i++) {
+                View c = parent.getChildAt(i);
+                if (c.getVisibility() != View.VISIBLE) continue;
+                c.setAlpha(1f);
+                c.setTranslationY(0f);
+            }
+            return;
+        }
+        if (n > 12) step = Math.max(8, MOTION_SLOW / n);
         step = Math.max(0, step);
         for (int i = 0; i < n; i++) {
             View c = parent.getChildAt(i);
             if (c.getVisibility() != View.VISIBLE) continue;
-            rise(c, startDelay + i * step, 250);
+            rise(c, startDelay + i * step, MOTION_BASE);
         }
     }
 
@@ -163,23 +223,25 @@ final class Ui {
         if (v == null) return;
         v.setOnTouchListener(new View.OnTouchListener() {
             public boolean onTouch(View view, MotionEvent e) {
+                boolean motion = motionEnabled(view.getContext());
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        if (!motion) return false;
                         TouchFade.play(view, e.getX(), e.getY());
                         if (scale > 0f) {
                             view.animate().cancel();
                             view.animate().scaleX(scale).scaleY(scale)
-                                    .setDuration(90).start();
+                                    .setDuration(MOTION_FAST)
+                                    .setInterpolator(standard()).start();
                         }
                         break;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
-                        if (scale > 0f) {
-                            view.animate().scaleX(1f).scaleY(1f)
-                                    .setDuration(150)
-                                    .setInterpolator(new DecelerateInterpolator(2f))
-                                    .start();
-                        }
+                        if (!motion || scale <= 0f) break;
+                        view.animate().scaleX(1f).scaleY(1f)
+                                .setDuration(MOTION_BASE)
+                                .setInterpolator(emphasizedDecelerate())
+                                .start();
                         break;
                     default:
                         break;
@@ -191,11 +253,14 @@ final class Ui {
 
     /** Quick pop used when a value or toggle changes. */
     static void pop(View v) {
-        if (v == null) return;
-        v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(90)
+        if (v == null || !motionEnabled(v.getContext())) return;
+        v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(MOTION_FAST)
+                .setInterpolator(standard())
                 .withEndAction(new Runnable() {
                     public void run() {
-                        v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                        v.animate().scaleX(1f).scaleY(1f)
+                                .setDuration(MOTION_BASE)
+                                .setInterpolator(emphasizedDecelerate()).start();
                     }
                 }).start();
     }

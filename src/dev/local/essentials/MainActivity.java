@@ -330,7 +330,7 @@ public class MainActivity extends Activity {
         }
         android.animation.ValueAnimator a = android.animation.ValueAnimator.ofObject(
                 new android.animation.ArgbEvaluator(), flashTint, to);
-        a.setDuration(200);
+        a.setDuration(Ui.motionEnabled(this) ? Ui.MOTION_BASE : 0);
         a.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(android.animation.ValueAnimator va) {
                 flashTint = (Integer) va.getAnimatedValue();

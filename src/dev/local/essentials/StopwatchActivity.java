@@ -130,8 +130,9 @@ public class StopwatchActivity extends Activity {
         Ui.rise(header, 20, 200);
         display.setScaleX(0.94f);
         display.setScaleY(0.94f);
-        display.animate().scaleX(1f).scaleY(1f).setDuration(320)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(2f))
+        display.animate().scaleX(1f).scaleY(1f)
+                .setDuration(Ui.motionEnabled(this) ? Ui.MOTION_SLOW : 0)
+                .setInterpolator(Ui.emphasizedDecelerate())
                 .start();
         Ui.rise(display, 40, 300);
         Ui.rise(hint, 100, 240);
@@ -193,8 +194,9 @@ public class StopwatchActivity extends Activity {
         holder.setAlpha(0f);
         holder.setTranslationY(-Ui.dp(this, 10));
         laps.addView(holder, 0);
-        holder.animate().alpha(1f).translationY(0f).setDuration(230)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(2f))
+        holder.animate().alpha(1f).translationY(0f)
+                .setDuration(Ui.motionEnabled(this) ? Ui.MOTION_BASE : 0)
+                .setInterpolator(Ui.emphasizedDecelerate())
                 .start();
     }
 

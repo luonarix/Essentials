@@ -49,9 +49,6 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.view.animation.AccelerateInterpolator;
-import android.view.animation.DecelerateInterpolator;
-import android.view.animation.PathInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -86,9 +83,14 @@ public class SidebarService extends Service {
     private static final int TYPE = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
     private static final long AUTO_HIDE_MS = 12000L;
     private static final long TUCK_DELAY_MS = 3000L;
-    private static final int ANIM_MS = 220;
+    private static final int ANIM_MS = Ui.MOTION_BASE;
     /** Tabs fade/slide in and out with the same duration, mirrored. */
-    private static final int TAB_ANIM_MS = 220;
+    private static final int TAB_ANIM_MS = Ui.MOTION_BASE;
+    /** 0ms when the user turned system animations off. */
+    private int anim(int ms) {
+        return Ui.motionEnabled(this) ? ms : 0;
+    }
+
     private static final int TOGGLE_GREEN = 0xFF6FE3A1;
     private static final int TOGGLE_GREEN_BOX = 0x336FE3A1;
     private static final int TOGGLE_CYAN = 0xFF27D3E0;
@@ -342,7 +344,7 @@ public class SidebarService extends Service {
         hideNow();
         if (handle != null) {
             try {
-                wm.removeView(handle);
+                Ui.cancel(handle);                wm.removeView(handle);
             } catch (Exception ignored) {
             }
             handle = null;
@@ -391,7 +393,7 @@ public class SidebarService extends Service {
         handler.removeCallbacksAndMessages(null);
         if (handle != null) {
             try {
-                wm.removeView(handle);
+                Ui.cancel(handle);                wm.removeView(handle);
             } catch (Exception ignored) {
             }
             handle = null;
@@ -489,7 +491,7 @@ public class SidebarService extends Service {
         }
         if (handle != null) {
             try {
-                wm.removeView(handle);
+                Ui.cancel(handle);                wm.removeView(handle);
             } catch (Exception ignored) {
             }
             handle = null;
@@ -663,8 +665,8 @@ public class SidebarService extends Service {
         if (chevron != null) {
             chevron.animate()
                     .rotation(open ? 180f : 0f)
-                    .setDuration(ANIM_MS)
-                    .setInterpolator(new DecelerateInterpolator())
+                    .setDuration(anim(ANIM_MS))
+                    .setInterpolator(Ui.standard())
                     .start();
             chevron.setTextColor(open ? 0xFFC2D2FF : Ui.ACCENT);
         }
@@ -674,7 +676,7 @@ public class SidebarService extends Service {
     private void animateStroke(int to) {
         if (handleBg == null) return;
         ValueAnimator a = ValueAnimator.ofObject(new ArgbEvaluator(), strokeColor, to);
-        a.setDuration(ANIM_MS);
+        a.setDuration(anim(ANIM_MS));
         a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator an) {
                 strokeColor = (Integer) an.getAnimatedValue();
@@ -730,8 +732,8 @@ public class SidebarService extends Service {
                 : dp(HANDLE_CHEVRON_MARGIN_DP);
 
         handleAnim = ValueAnimator.ofFloat(0f, 1f);
-        handleAnim.setDuration(260);
-        handleAnim.setInterpolator(new PathInterpolator(0.4f, 0f, 0.2f, 1f));
+        handleAnim.setDuration(anim(Ui.MOTION_SLOW));
+        handleAnim.setInterpolator(Ui.emphasizedDecelerate());
         handleAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator a) {
                 float t = a.getAnimatedFraction();
@@ -952,16 +954,16 @@ public class SidebarService extends Service {
             public void run() {
                 if (dockMenu == null) return;
                 dockMenu.animate().translationX(0f)
-                        .setDuration(ANIM_MS)
-                        .setInterpolator(new PathInterpolator(0.4f, 0f, 0.2f, 1f))
+                        .setDuration(anim(ANIM_MS))
+                        .setInterpolator(Ui.emphasizedDecelerate())
                         .start();
 
                 for (View tab : tabViews.values()) {
                     tab.setAlpha(0f);
                     tab.setTranslationX(dp(left ? 22 : -22));
                     tab.animate().alpha(1f).translationX(0f)
-                            .setDuration(180)
-                            .setInterpolator(new DecelerateInterpolator())
+                            .setDuration(anim(Ui.MOTION_BASE))
+                            .setInterpolator(Ui.standard())
                             .start();
                 }
             }
@@ -1091,8 +1093,8 @@ public class SidebarService extends Service {
                 }
                 card.animate()
                         .translationX(0f)
-                        .setDuration(ANIM_MS)
-                        .setInterpolator(new PathInterpolator(0.4f, 0f, 0.2f, 1f))
+                        .setDuration(anim(ANIM_MS))
+                        .setInterpolator(Ui.emphasizedDecelerate())
                         .start();
                 if (card instanceof ViewGroup) {
                     Ui.stagger((ViewGroup) card, 50, 20);
@@ -1129,8 +1131,8 @@ public class SidebarService extends Service {
         if (dockScroll != null) {
             dockScroll.animate().alpha(0f)
                     .translationX(panelOnRight ? -dp(22) : dp(22))
-                    .setDuration(TAB_ANIM_MS)
-                    .setInterpolator(new AccelerateInterpolator())
+                    .setDuration(anim(TAB_ANIM_MS))
+                    .setInterpolator(Ui.standard())
                     .start();
         }
         if (dockMenu != null) {
@@ -1138,8 +1140,8 @@ public class SidebarService extends Service {
                     ? dockMenu.getWidth() + dp(60) : dp(340);
             dockMenu.animate()
                     .translationX(panelOnRight ? travel : -travel)
-                    .setDuration(ANIM_MS)
-                    .setInterpolator(new PathInterpolator(0.4f, 0f, 0.6f, 1f))
+                    .setDuration(anim(ANIM_MS))
+                    .setInterpolator(Ui.standard())
                     .withEndAction(new Runnable() {
                         public void run() {
                             if (panel != root) return;
@@ -1160,7 +1162,7 @@ public class SidebarService extends Service {
         if (dockScroll != null) dockScroll.animate().cancel();
         if (root != null) {
             try {
-                wm.removeView(root);
+                Ui.cancel(root);                wm.removeView(root);
             } catch (Exception ignored) {
             }
         }
@@ -1231,8 +1233,8 @@ public class SidebarService extends Service {
         handler.removeCallbacks(autoHide);
 
         card.animate().alpha(1f).translationX(0f)
-                .setDuration(TAB_ANIM_MS)
-                .setInterpolator(new DecelerateInterpolator())
+                .setDuration(anim(TAB_ANIM_MS))
+                .setInterpolator(Ui.standard())
                 .start();
 
         // Tabs with text fields need a focusable window before the first tap,
@@ -1288,8 +1290,8 @@ public class SidebarService extends Service {
             final int shift = cardH + (lp != null ? lp.bottomMargin : 0);
 
             ValueAnimator out = ValueAnimator.ofFloat(0f, 1f);
-            out.setDuration(TAB_ANIM_MS);
-            out.setInterpolator(new AccelerateInterpolator());
+            out.setDuration(anim(TAB_ANIM_MS));
+            out.setInterpolator(Ui.standard());
             out.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
                 public void onAnimationUpdate(ValueAnimator a) {
                     if (dockTabs == null) return;
@@ -1619,7 +1621,7 @@ public class SidebarService extends Service {
                         dragTouchRawY = e.getRawY();
                         view.animate().cancel();
                         view.animate().scaleX(0.90f).scaleY(0.90f)
-                                .setDuration(80).start();
+                                .setDuration(anim(Ui.MOTION_FAST)).start();
                         break;
                     case MotionEvent.ACTION_MOVE:
                         dragTouchRawY = e.getRawY();
@@ -1628,8 +1630,8 @@ public class SidebarService extends Service {
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         view.animate().scaleX(1f).scaleY(1f)
-                                .setDuration(140)
-                                .setInterpolator(new DecelerateInterpolator(2f))
+                                .setDuration(anim(Ui.MOTION_BASE))
+                                .setInterpolator(Ui.emphasizedDecelerate())
                                 .start();
                         if (dragView == view) finishDrag();
                         break;
@@ -1654,8 +1656,8 @@ public class SidebarService extends Service {
         v.setAlpha(0.92f);
         v.setTranslationZ(dp(10));
         v.animate().scaleX(1.06f).scaleY(1.06f)
-                .setDuration(110)
-                .setInterpolator(new DecelerateInterpolator(2f)).start();
+                .setDuration(anim(Ui.MOTION_FAST))
+                .setInterpolator(Ui.emphasizedDecelerate()).start();
         if (dragScroll != null) {
             dragScroll.requestDisallowInterceptTouchEvent(true);
         }
@@ -1715,8 +1717,8 @@ public class SidebarService extends Service {
         sibling.animate().cancel();
         sibling.setTranslationY(oldOffsetPx);
         sibling.animate().translationY(0f)
-                .setDuration(170)
-                .setInterpolator(new DecelerateInterpolator(1.8f))
+                .setDuration(anim(Ui.MOTION_BASE))
+                .setInterpolator(Ui.emphasizedDecelerate())
                 .start();
     }
 
@@ -1733,8 +1735,8 @@ public class SidebarService extends Service {
             v.setAlpha(1f);
             v.animate().translationY(0f).translationZ(0f)
                     .scaleX(1f).scaleY(1f)
-                    .setDuration(170)
-                    .setInterpolator(new DecelerateInterpolator(2f))
+                    .setDuration(anim(Ui.MOTION_BASE))
+                    .setInterpolator(Ui.emphasizedDecelerate())
                     .start();
         }
         if (col == null) return;
@@ -1968,8 +1970,8 @@ public class SidebarService extends Service {
         final int boxFrom = storedBox == null ? ITEM_BG_SOFT : storedBox;
         final String key = id;
         ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
-        a.setDuration(180);
-        a.setInterpolator(new DecelerateInterpolator());
+        a.setDuration(anim(Ui.MOTION_BASE));
+        a.setInterpolator(Ui.standard());
         a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator va) {
                 float t = va.getAnimatedFraction();
@@ -2701,7 +2703,7 @@ public class SidebarService extends Service {
                 hint.setVisibility(View.GONE);
                 bar.setVisibility(View.VISIBLE);
                 bar.setAlpha(0f);
-                bar.animate().alpha(1f).setDuration(160).start();
+                bar.animate().alpha(1f).setDuration(anim(Ui.MOTION_BASE)).start();
             }
         };
 
@@ -2732,7 +2734,7 @@ public class SidebarService extends Service {
     private void removeShotPicker() {
         if (pickRoot != null) {
             try {
-                wm.removeView(pickRoot);
+                Ui.cancel(pickRoot);                wm.removeView(pickRoot);
             } catch (Exception ignored) {
             }
             pickRoot = null;
@@ -2917,8 +2919,8 @@ public class SidebarService extends Service {
         final int iconFrom = caffeineIconTint;
         final int boxFrom = caffeineBoxTint;
         ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
-        a.setDuration(180);
-        a.setInterpolator(new DecelerateInterpolator());
+        a.setDuration(anim(Ui.MOTION_BASE));
+        a.setInterpolator(Ui.standard());
         a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator va) {
                 float t = va.getAnimatedFraction();
@@ -2998,7 +3000,7 @@ public class SidebarService extends Service {
         }
 
         toast("Đã khoá cảm ứng");
-        hint.animate().alpha(0f).setStartDelay(2600).setDuration(600)
+        hint.animate().alpha(0f).setStartDelay(anim(Ui.MOTION_SLOW)).setDuration(anim(Ui.MOTION_SLOW))
                 .withEndAction(new Runnable() {
                     public void run() {
                         hint.setVisibility(View.GONE);
@@ -3009,7 +3011,7 @@ public class SidebarService extends Service {
     private void removeTouchLock(boolean announce) {
         if (lockRoot == null) return;
         try {
-            wm.removeView(lockRoot);
+            Ui.cancel(lockRoot);            wm.removeView(lockRoot);
         } catch (Exception ignored) {
         }
         lockRoot = null;
@@ -3156,7 +3158,7 @@ public class SidebarService extends Service {
     private void closeColorPicker(boolean restore) {
         if (colorRoot != null) {
             try {
-                wm.removeView(colorRoot);
+                Ui.cancel(colorRoot);                wm.removeView(colorRoot);
             } catch (Exception ignored) {
             }
             colorRoot = null;
@@ -3410,9 +3412,9 @@ public class SidebarService extends Service {
         v.setScaleX(0.88f);
         v.setScaleY(0.88f);
         v.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                .setStartDelay(60)
-                .setDuration(190)
-                .setInterpolator(new DecelerateInterpolator(2f))
+                .setStartDelay(anim(60))
+                .setDuration(anim(Ui.MOTION_BASE))
+                .setInterpolator(Ui.emphasizedDecelerate())
                 .start();
         handler.removeCallbacks(hudTick);
         handler.postDelayed(hudTick, 700);
@@ -3433,8 +3435,8 @@ public class SidebarService extends Service {
         hudHiding = true;
         v.animate().cancel();
         v.animate().alpha(0f).scaleX(0.88f).scaleY(0.88f)
-                .setDuration(150)
-                .setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .setDuration(anim(Ui.MOTION_BASE))
+                .setInterpolator(Ui.standard())
                 .withEndAction(new Runnable() {
                     public void run() {
                         if (hudView == v) {
@@ -3443,7 +3445,7 @@ public class SidebarService extends Service {
                             hudHiding = false;
                         }
                         try {
-                            wm.removeView(v);
+                            Ui.cancel(v);                            wm.removeView(v);
                         } catch (Exception ignored) {
                         }
                     }
@@ -3459,7 +3461,7 @@ public class SidebarService extends Service {
         if (hudView != null) {
             hudView.animate().cancel();
             try {
-                wm.removeView(hudView);
+                Ui.cancel(hudView);                wm.removeView(hudView);
             } catch (Exception ignored) {
             }
             hudView = null;
@@ -3599,10 +3601,10 @@ public class SidebarService extends Service {
                 mark.setText(now ? "✓" : "○");
                 mark.setTextColor(now ? Ui.ACCENT : 0xFF6A7382);
                 name.setTextColor(now ? Ui.TEXT : Ui.MUTED);
-                mark.animate().scaleX(1.35f).scaleY(1.35f).setDuration(90)
+                mark.animate().scaleX(1.35f).scaleY(1.35f).setDuration(anim(Ui.MOTION_FAST))
                         .withEndAction(new Runnable() {
                             public void run() {
-                                mark.animate().scaleX(1f).scaleY(1f).setDuration(90).start();
+                                mark.animate().scaleX(1f).scaleY(1f).setDuration(anim(Ui.MOTION_FAST)).start();
                             }
                         }).start();
             }
@@ -3630,8 +3632,8 @@ public class SidebarService extends Service {
         final int iconFrom = iconTint;
         final int boxFrom = boxTint;
         ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
-        a.setDuration(180);
-        a.setInterpolator(new DecelerateInterpolator());
+        a.setDuration(anim(Ui.MOTION_BASE));
+        a.setInterpolator(Ui.standard());
         a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator va) {
                 float t = va.getAnimatedFraction();
@@ -3643,11 +3645,11 @@ public class SidebarService extends Service {
         });
         a.start();
 
-        torchBox.animate().scaleX(1.10f).scaleY(1.10f).setDuration(90)
+        torchBox.animate().scaleX(1.10f).scaleY(1.10f).setDuration(anim(Ui.MOTION_FAST))
                 .withEndAction(new Runnable() {
                     public void run() {
                         if (torchBox != null) {
-                            torchBox.animate().scaleX(1f).scaleY(1f).setDuration(110).start();
+                            torchBox.animate().scaleX(1f).scaleY(1f).setDuration(anim(Ui.MOTION_FAST)).start();
                         }
                     }
                 }).start();
@@ -3705,13 +3707,13 @@ public class SidebarService extends Service {
                     case MotionEvent.ACTION_DOWN:
                         view.animate().cancel();
                         view.animate().scaleX(scale).scaleY(scale)
-                                .setDuration(80).start();
+                                .setDuration(anim(Ui.MOTION_FAST)).start();
                         break;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         view.animate().scaleX(1f).scaleY(1f)
-                                .setDuration(140)
-                                .setInterpolator(new DecelerateInterpolator(2f))
+                                .setDuration(anim(Ui.MOTION_BASE))
+                                .setInterpolator(Ui.emphasizedDecelerate())
                                 .start();
                         break;
                     default:
@@ -4679,7 +4681,7 @@ public class SidebarService extends Service {
     private void detachCrosshair() {
         if (crosshairView != null) {
             try {
-                wm.removeView(crosshairView);
+                Ui.cancel(crosshairView);                wm.removeView(crosshairView);
             } catch (Exception ignored) {
             }
             crosshairView = null;
@@ -5365,7 +5367,7 @@ public class SidebarService extends Service {
     private void removeAutoPicker(View root) {
         if (root == null) return;
         try {
-            wm.removeView(root);
+            Ui.cancel(root);            wm.removeView(root);
         } catch (Exception ignored) {
         }
         if (autoPickRoot == root) autoPickRoot = null;
@@ -5486,7 +5488,7 @@ public class SidebarService extends Service {
     private void removeAutoDot() {
         if (autoDot == null) return;
         try {
-            wm.removeView(autoDot);
+            Ui.cancel(autoDot);            wm.removeView(autoDot);
         } catch (Exception ignored) {
         }
         autoDot = null;
@@ -6192,7 +6194,7 @@ public class SidebarService extends Service {
     private void removeReferenceWindow() {
         if (refView != null) {
             try {
-                wm.removeView(refView);
+                Ui.cancel(refView);                wm.removeView(refView);
             } catch (Exception ignored) {
             }
             refView = null;
@@ -6662,7 +6664,7 @@ public class SidebarService extends Service {
     private void removeStickyWindow() {
         if (stickyView != null) {
             try {
-                wm.removeView(stickyView);
+                Ui.cancel(stickyView);                wm.removeView(stickyView);
             } catch (Exception ignored) {
             }
         }
@@ -6844,7 +6846,7 @@ public class SidebarService extends Service {
     private void stopRuler(boolean restore) {
         if (rulerRoot == null) return;
         try {
-            wm.removeView(rulerRoot);
+            Ui.cancel(rulerRoot);            wm.removeView(rulerRoot);
         } catch (Exception ignored) {
         }
         rulerRoot = null;
@@ -6894,13 +6896,13 @@ public class SidebarService extends Service {
             restoreHandleAfterCapture();
             return;
         }
-        hint.animate().alpha(0f).setStartDelay(2600).setDuration(700).start();
+        hint.animate().alpha(0f).setStartDelay(anim(Ui.MOTION_SLOW)).setDuration(anim(Ui.MOTION_SLOW)).start();
     }
 
     private void stopBlackScreen(boolean restore) {
         if (blackRoot == null) return;
         try {
-            wm.removeView(blackRoot);
+            Ui.cancel(blackRoot);            wm.removeView(blackRoot);
         } catch (Exception ignored) {
         }
         blackRoot = null;
