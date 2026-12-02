@@ -33,9 +33,10 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
   ngang và đứng yên khi cuộn.
 - **Nhiều tab cùng lúc**: Ghi chú, Âm lượng, Chụp màn hình, Sửa thanh bên,
   Chi tiết ghi chú — xếp dọc trong cột cuộn được.
-- Nút `×` chỉ đóng tab đó; nút menu của tab đang mở được **tô viền accent**.
+- Nút `×` chỉ đóng tab đó; công cụ đang mở có **viên nền tông** phía sau icon.
 - Menu tự ẩn sau 12 giây khi không có tab nào mở.
-- Kính mờ 85%, khung accent 1dp trên mọi bề mặt, chuyển động trượt 220ms.
+- Bề mặt đặc theo tông (không khung, không kính mờ), chuyển động theo token
+  90/200/300ms và tự tắt khi hệ thống tắt hiệu ứng.
 
 ### Công cụ
 
@@ -134,6 +135,13 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 
 ### Bản 1.5.0
 
+- **Giao diện "Tonal Surfaces"**: toàn bộ màn hình và thanh bên dùng chung một
+  lớp token (màu, cỡ chữ, khoảng cách, bo góc, thời lượng). Bỏ khung accent 1dp
+  và kính mờ 85%, thay bằng các lớp nền đặc theo tông; thẻ bo 28dp, phần tử con
+  16dp, nút chính dạng viên, nút phụ nền tông. Sáng/tối theo cài đặt hệ thống;
+  từ Android 12 có thể lấy màu nhấn theo hình nền qua công tắc **Màu theo hình
+  nền** trong *Tính năng & dữ liệu*. Dock và tab đổi sang thẻ có tay nắm, danh
+  sách công cụ xếp nhóm gọn và thanh tìm kiếm luôn ghim ở đầu trang chính.
 - **Sửa mất lối tắt ứng dụng**: bước dọn danh sách không còn xoá mục
   `app:<package>`; ghim của công cụ đã gộp được chuyển theo
   (`#quicknote` → `#notes`, `#toasttimer` → `#timers`, `#farm` → `#tally`), và

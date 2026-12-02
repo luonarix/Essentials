@@ -3058,10 +3058,10 @@ public class SidebarService extends Service {
         root.addView(hint, hp);
 
         FrameLayout lock = new FrameLayout(this);
-        lock.setBackground(Ui.framed(0xE6171C24, this, 27));
+        lock.setBackground(Ui.bg(Ui.SURFACE_HIGHEST, this, Ui.RADIUS_PILL));
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.ic_lock);
-        icon.setColorFilter(0xFFFFD166);
+        icon.setColorFilter(Ui.ACCENT);
         lock.addView(icon, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
         lock.setContentDescription("Mở khoá cảm ứng");
         lock.setClickable(true);
