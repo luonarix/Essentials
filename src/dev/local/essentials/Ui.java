@@ -26,6 +26,19 @@ final class Ui {
     /** 1dp accent frame drawn around every card. */
     static final int FRAME = 0x596E9BFF;
 
+    /** Spacing scale, in dp. */
+    static final int SPACE_4 = 4;
+    static final int SPACE_8 = 8;
+    static final int SPACE_12 = 12;
+    static final int SPACE_16 = 16;
+    static final int SPACE_24 = 24;
+
+    /** Type scale, in sp. */
+    static final float TEXT_CAPTION = 11f;
+    static final float TEXT_BODY = 14f;
+    static final float TEXT_TITLE = 22f;
+    static final float TEXT_HERO = 30f;
+
     private Ui() {}
 
     static int dp(Context c, float v) {

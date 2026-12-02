@@ -19,22 +19,22 @@ public class AboutActivity extends Activity {
 
         LinearLayout card = Ui.col(this);
         card.setBackground(Ui.framed(Ui.SURFACE, this, 20));
-        card.setPadding(dp(18), dp(16), dp(18), dp(14));
+        card.setPadding(dp(Ui.SPACE_16), dp(Ui.SPACE_16), dp(Ui.SPACE_16), dp(Ui.SPACE_12));
 
-        card.addView(Ui.text(this, "Giấy phép & bản quyền", 15, Ui.TEXT, true));
+        card.addView(Ui.text(this, "Giấy phép & bản quyền", Ui.TEXT_BODY, Ui.TEXT, true));
 
-        TextView app = Ui.text(this, "Essentials " + version(), 12, Ui.ACCENT, false);
+        TextView app = Ui.text(this, "Essentials " + version(), Ui.TEXT_BODY, Ui.ACCENT, false);
         LinearLayout.LayoutParams ap = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        ap.topMargin = dp(6);
+        ap.topMargin = dp(Ui.SPACE_8);
         card.addView(app, ap);
 
         TextView copyright = Ui.text(this,
                 "\u00a9 2026 Nguyễn Nhật Minh Hoàng\nAll rights reserved",
-                13, Ui.TEXT, true);
+                Ui.TEXT_BODY, Ui.TEXT, true);
         LinearLayout.LayoutParams cp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        cp.topMargin = dp(12);
+        cp.topMargin = dp(Ui.SPACE_12);
         card.addView(copyright, cp);
 
         ScrollView sv = new ScrollView(this);
@@ -65,15 +65,18 @@ public class AboutActivity extends Activity {
 
         sv.addView(body, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int screenH = getResources().getDisplayMetrics().heightPixels;
+        int bodyH = Math.max(dp(140), Math.min(dp(300), screenH - dp(240)));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(300));
-        sp.topMargin = dp(12);
+                ViewGroup.LayoutParams.MATCH_PARENT, bodyH);
+        sp.topMargin = dp(Ui.SPACE_12);
         card.addView(sv, sp);
 
-        TextView close = Ui.text(this, "Đóng", 13, 0xFF0B1020, true);
+        TextView close = Ui.text(this, "Đóng", Ui.TEXT_BODY, 0xFF0B1020, true);
         close.setGravity(Gravity.CENTER);
+        close.setMinHeight(dp(48));
         close.setBackground(Ui.bg(Ui.ACCENT, this, 14));
-        close.setPadding(dp(24), dp(10), dp(24), dp(10));
+        close.setPadding(dp(Ui.SPACE_24), dp(Ui.SPACE_8), dp(Ui.SPACE_24), dp(Ui.SPACE_8));
         close.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 finish();
@@ -82,7 +85,7 @@ public class AboutActivity extends Activity {
         Ui.press(close, 0.96f);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.topMargin = dp(12);
+        bp.topMargin = dp(Ui.SPACE_12);
         card.addView(close, bp);
 
         setContentView(card);
@@ -92,11 +95,11 @@ public class AboutActivity extends Activity {
     }
 
     private TextView paragraph(String s) {
-        TextView t = Ui.text(this, s, 12, Ui.MUTED, false);
+        TextView t = Ui.text(this, s, Ui.TEXT_BODY, Ui.MUTED, false);
         t.setLineSpacing(dp(3), 1f);
         LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.topMargin = dp(10);
+        p.topMargin = dp(Ui.SPACE_8);
         t.setLayoutParams(p);
         return t;
     }

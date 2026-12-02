@@ -82,8 +82,15 @@ public class RulerView extends View {
             c.drawLine(0, y, w, y, isMajor ? major : minor);
         }
 
-        // Edge labels every major step, in the active unit.
-        for (float x = stepMajor; x < w - stepMajor * 0.4f; x += stepMajor) {
+        // Edge labels every major step, in the active unit. On low-density
+        // screens the default step is narrower than a label, so widen it until
+        // neighbouring labels cannot touch.
+        float labelStep = stepMajor;
+        float labelW = labels.measureText("0000dp") + dp(8);
+        if (labelW > stepMajor) {
+            labelStep = stepMajor * (float) Math.ceil(labelW / stepMajor);
+        }
+        for (float x = labelStep; x < w - labelStep * 0.4f; x += labelStep) {
             c.drawText(value(x), x + 3f, 12f, labels);
         }
         for (float y = stepMajor; y < h - stepMajor * 0.4f; y += stepMajor) {

@@ -36,7 +36,10 @@ public class PermissionsActivity extends Activity {
 
         LinearLayout header = Ui.row(this);
         header.setPadding(Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 6));
-        TextView back = Ui.text(this, "\u2039", 30, Ui.TEXT, false);
+        TextView back = Ui.text(this, "\u2039", Ui.TEXT_HERO, Ui.TEXT, false);
+        back.setContentDescription("Quay lại");
+        back.setMinWidth(Ui.dp(this, 48));
+        back.setMinHeight(Ui.dp(this, 48));
         back.setGravity(Gravity.CENTER);
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -45,7 +48,7 @@ public class PermissionsActivity extends Activity {
         });
         header.addView(back, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));
         Ui.press(back, 0.88f);
-        header.addView(Ui.text(this, "Quyền hệ thống", 22, Ui.TEXT, true));
+        header.addView(Ui.text(this, "Quyền hệ thống", Ui.TEXT_TITLE, Ui.TEXT, true));
         root.addView(header);
 
         TextView note = Ui.text(this,
@@ -186,17 +189,19 @@ public class PermissionsActivity extends Activity {
         LinearLayout text = Ui.col(this);
         LinearLayout.LayoutParams tp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tp.leftMargin = Ui.dp(this, 12);
-        text.addView(Ui.text(this, title, 14, Ui.TEXT, true));
-        TextView d = Ui.text(this, desc, 11, Ui.MUTED, false);
+        text.addView(Ui.text(this, title, Ui.TEXT_BODY, Ui.TEXT, true));
+        TextView d = Ui.text(this, desc, Ui.TEXT_CAPTION, Ui.MUTED, false);
         d.setLayoutParams(Ui.lp());
         Ui.margin(this, d, 0, 3, 0, 0);
         d.setLineSpacing(Ui.dp(this, 2), 1f);
         text.addView(d);
         row.addView(text, tp);
 
-        TextView pill = Ui.text(this, granted ? "Đã cấp" : "Chưa cấp", 11,
+        TextView pill = Ui.text(this, granted ? "Đã cấp" : "Chưa cấp", Ui.TEXT_CAPTION,
                 granted ? 0xFF0B1020 : Ui.TEXT, true);
         pill.setGravity(Gravity.CENTER);
+        pill.setMinWidth(Ui.dp(this, 48));
+        pill.setMinHeight(Ui.dp(this, 48));
         pill.setBackground(Ui.bg(granted ? 0xFF6FE3A1 : 0x33FFFFFF, this, 12));
         pill.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
         row.addView(pill);

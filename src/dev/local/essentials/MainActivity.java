@@ -44,9 +44,9 @@ public class MainActivity extends Activity {
         LinearLayout root = Ui.col(this);
         root.setPadding(Ui.dp(this, 18), Ui.dp(this, 26), Ui.dp(this, 18), Ui.dp(this, 28));
 
-        root.addView(Ui.text(this, "Essentials", 30, Ui.TEXT, true));
+        root.addView(Ui.text(this, "Essentials", Ui.TEXT_HERO, Ui.TEXT, true));
 
-        TextView sub = Ui.text(this, today(), 13, Ui.MUTED, false);
+        TextView sub = Ui.text(this, today(), Ui.TEXT_BODY, Ui.MUTED, false);
         sub.setLayoutParams(Ui.lp());
         Ui.margin(this, sub, 0, 6, 0, 0);
         root.addView(sub);
@@ -182,12 +182,12 @@ public class MainActivity extends Activity {
         icon.setColorFilter(Ui.ACCENT);
         card.addView(icon, Ui.lp(Ui.dp(this, 20), Ui.dp(this, 20)));
 
-        TextView hint = Ui.text(this, "Tìm công cụ...", 15, Ui.MUTED, false);
+        TextView hint = Ui.text(this, "Tìm công cụ...", Ui.TEXT_BODY, Ui.MUTED, false);
         LinearLayout.LayoutParams hp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         hp.leftMargin = Ui.dp(this, 12);
         card.addView(hint, hp);
 
-        card.addView(Ui.text(this, "Tìm \u203a", 12, Ui.ACCENT, true));
+        card.addView(Ui.text(this, "Tìm \u203a", Ui.TEXT_BODY, Ui.ACCENT, true));
 
         card.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -209,14 +209,14 @@ public class MainActivity extends Activity {
         card.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14));
 
         LinearLayout col = Ui.col(this);
-        col.addView(Ui.text(this, "Thanh bên nổi", 15, Ui.TEXT, true));
-        sideStatus = Ui.text(this, "", 12, Ui.MUTED, false);
+        col.addView(Ui.text(this, "Thanh bên nổi", Ui.TEXT_BODY, Ui.TEXT, true));
+        sideStatus = Ui.text(this, "", Ui.TEXT_BODY, Ui.MUTED, false);
         sideStatus.setLayoutParams(Ui.lp());
         Ui.margin(this, sideStatus, 0, 4, 0, 0);
         col.addView(sideStatus);
         card.addView(col, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        sideButton = Ui.text(this, "Bật", 13, 0xFF0B1020, true);
+        sideButton = Ui.text(this, "Bật", Ui.TEXT_BODY, 0xFF0B1020, true);
         sideButton.setGravity(Gravity.CENTER);
         sideButton.setBackground(Ui.bg(Ui.ACCENT, this, 18));
         sideButton.setPadding(Ui.dp(this, 20), Ui.dp(this, 9), Ui.dp(this, 20), Ui.dp(this, 9));
@@ -360,7 +360,7 @@ public class MainActivity extends Activity {
     }
 
     private TextView section(String label) {
-        TextView t = Ui.text(this, label, 11, Ui.MUTED, true);
+        TextView t = Ui.text(this, label, Ui.TEXT_CAPTION, Ui.MUTED, true);
         t.setLetterSpacing(0.18f);
         t.setLayoutParams(Ui.lp());
         Ui.margin(this, t, 2, 26, 0, 10);
@@ -390,7 +390,7 @@ public class MainActivity extends Activity {
                 Ui.dp(this, 22), Ui.dp(this, 22), Gravity.CENTER));
         tile.addView(box, Ui.lp(Ui.dp(this, 46), Ui.dp(this, 46)));
 
-        TextView name = Ui.text(this, label, 14, Ui.TEXT, false);
+        TextView name = Ui.text(this, label, Ui.TEXT_BODY, Ui.TEXT, false);
         name.setLayoutParams(Ui.lp());
         Ui.margin(this, name, 0, 12, 0, 0);
         tile.addView(name);
@@ -415,7 +415,7 @@ public class MainActivity extends Activity {
         icon.setColorFilter(Ui.ACCENT);
         r.addView(icon, Ui.lp(Ui.dp(this, 20), Ui.dp(this, 20)));
 
-        TextView name = Ui.text(this, label, 15, Ui.TEXT, false);
+        TextView name = Ui.text(this, label, Ui.TEXT_BODY, Ui.TEXT, false);
         LinearLayout.LayoutParams np = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         np.leftMargin = Ui.dp(this, 14);
         name.setLayoutParams(np);

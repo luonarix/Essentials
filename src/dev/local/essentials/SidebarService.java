@@ -262,6 +262,8 @@ public class SidebarService extends Service {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         lastConfigW = getResources().getDisplayMetrics().widthPixels;
         lastConfigH = getResources().getDisplayMetrics().heightPixels;
+        lastConfigFont = getResources().getConfiguration().fontScale;
+        lastConfigDensity = getResources().getDisplayMetrics().densityDpi;
         startForegroundSafe();
         if (!addHandle()) {
             toast("Không tạo được thanh bên");
@@ -317,9 +319,14 @@ public class SidebarService extends Service {
         super.onConfigurationChanged(newConfig);
         int w = getResources().getDisplayMetrics().widthPixels;
         int h = getResources().getDisplayMetrics().heightPixels;
-        if (w == lastConfigW && h == lastConfigH) return;
+        float font = getResources().getConfiguration().fontScale;
+        int dpi = getResources().getDisplayMetrics().densityDpi;
+        if (w == lastConfigW && h == lastConfigH
+                && font == lastConfigFont && dpi == lastConfigDensity) return;
         lastConfigW = w;
         lastConfigH = h;
+        lastConfigFont = font;
+        lastConfigDensity = dpi;
         if (autoRunning) stopAuto(true);
         resetSidebar();
     }
@@ -790,7 +797,12 @@ public class SidebarService extends Service {
     }
 
     private int maxPanelY() {
-        return Math.max(0, screenH() - dp(330));
+        return Math.max(dp(120), screenH() - dp(330));
+    }
+
+    /** Cap for a tab list: grows with the screen but always leaves the header visible. */
+    private int tabScrollMax() {
+        return Math.max(dp(160), Math.min(dp(420), screenH() - dp(260)));
     }
 
     private int screenH() {
@@ -883,7 +895,7 @@ public class SidebarService extends Service {
 
         dockTabs = Ui.col(this);
         MaxScroll scroll = new MaxScroll(this);
-        scroll.setMaxHeight(screenH() - dp(48));
+        scroll.setMaxHeight(Math.max(dp(120), screenH() - dp(48)));
         scroll.setFillViewport(false);
         scroll.addView(dockTabs, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1386,7 +1398,9 @@ public class SidebarService extends Service {
 
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
-            int h = Math.min(MeasureSpec.getSize(heightSpec), maxHeight);
+            int h = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED
+                    ? maxHeight
+                    : Math.min(MeasureSpec.getSize(heightSpec), maxHeight);
             super.onMeasure(widthSpec,
                     MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST));
         }
@@ -1411,23 +1425,28 @@ public class SidebarService extends Service {
         row.setPadding(dp(4), dp(2), dp(2), dp(2));
 
         if (back) {
-            TextView b = Ui.text(this, "\u2039", 22, Ui.ACCENT, false);
+            TextView b = Ui.text(this, "\u2039", Ui.TEXT_TITLE, Ui.ACCENT, false);
             b.setGravity(Gravity.CENTER);
-            b.setPadding(dp(6), 0, dp(8), dp(2));
+            b.setMinWidth(dp(48));
+            b.setMinHeight(dp(48));
+            b.setContentDescription("Quay lại");
             b.setOnClickListener(onBack);
             row.addView(b);
             Ui.press(b, 0.86f);
         }
 
-        TextView t = Ui.text(this, title, 15, Ui.TEXT, true);
-        t.setSingleLine(true);
+        TextView t = Ui.text(this, title, Ui.TEXT_BODY, Ui.TEXT, true);
+        t.setMaxLines(2);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         row.addView(t, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final String owner = buildingTab;
-        TextView close = Ui.text(this, "\u00d7", 20, Ui.MUTED, false);
+        TextView close = Ui.text(this, "\u00d7", Ui.TEXT_TITLE, Ui.MUTED, false);
         close.setGravity(Gravity.CENTER);
-        close.setPadding(dp(10), 0, dp(4), dp(2));
+        close.setMinWidth(dp(48));
+        close.setMinHeight(dp(48));
+        close.setContentDescription("Đóng tab");
         close.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (owner != null) closeTab(owner);
@@ -1953,6 +1972,8 @@ public class SidebarService extends Service {
         final ImageView icon = toggleIcons.get(id);
         final View box = toggleBoxes.get(id);
         if (icon == null || box == null) return;
+        box.setContentDescription(Side.labelOf(id) + (on ? " · đang bật" : " · đang tắt"));
+        setToggleBadge(box, on);
         final int iconTo = on ? toggleColor(id) : Ui.ACCENT;
         final int boxTo = on ? toggleBoxColor(id) : ITEM_BG_SOFT;
 
@@ -2209,13 +2230,14 @@ public class SidebarService extends Service {
         Ui.margin(this, hint, 2, 2, 0, 6);
         wrap.addView(hint);
 
-        ScrollView sv = new ScrollView(this);
+        MaxScroll sv = new MaxScroll(this);
         LinearLayout list = Ui.col(this);
         notesList = list;
         sv.addView(list, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sv.setMaxHeight(tabScrollMax());
         wrap.addView(sv, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(340)));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView all = Ui.text(this, "Mở màn ghi chú đầy đủ", 12, Ui.ACCENT, false);
         all.setPadding(dp(2), dp(12), 0, dp(2));
@@ -2311,16 +2333,17 @@ public class SidebarService extends Service {
         Ui.margin(this, time, 2, 2, 0, 6);
         wrap.addView(time);
 
-        ScrollView sv = new ScrollView(this);
-        TextView body = Ui.text(this, note.text, 14, Ui.TEXT, false);
+        MaxScroll sv = new MaxScroll(this);
+        TextView body = Ui.text(this, note.text, Ui.TEXT_BODY, Ui.TEXT, false);
         body.setLineSpacing(dp(4), 1f);
         int pad = dp(10);
         body.setPadding(pad, pad, pad, pad);
         body.setBackground(Ui.framed(0x33000000, this, 14));
         sv.addView(body, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sv.setMaxHeight(tabScrollMax());
         wrap.addView(sv, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(320)));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView del = Ui.text(this, "Xoá ghi chú", 12, 0xFFFF9A9A, false);
         del.setGravity(Gravity.CENTER);
@@ -2443,6 +2466,8 @@ public class SidebarService extends Service {
     private boolean shotBusy;
     private int lastConfigW = -1;
     private int lastConfigH = -1;
+    private float lastConfigFont = -1f;
+    private int lastConfigDensity = -1;
 
     private void startShotAction(final boolean region) {
         if (!ShotService.ready()) {
@@ -3535,7 +3560,7 @@ public class SidebarService extends Service {
         Ui.margin(this, hint, 0, 3, 0, 6);
         wrap.addView(hint);
 
-        ScrollView sv = new ScrollView(this);
+        MaxScroll sv = new MaxScroll(this);
         LinearLayout list = Ui.col(this);
 
         List<String> ids = Side.items(this);
@@ -3550,8 +3575,9 @@ public class SidebarService extends Service {
 
         sv.addView(list, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sv.setMaxHeight(tabScrollMax());
         wrap.addView(sv, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(300)));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView add = Ui.text(this, "+ Thêm ứng dụng", 13, Ui.ACCENT, false);
         add.setPadding(0, dp(12), 0, dp(8));
@@ -3585,8 +3611,9 @@ public class SidebarService extends Service {
         LinearLayout row = Ui.row(this);
         row.setPadding(dp(2), dp(10), dp(2), dp(10));
 
-        final TextView name = Ui.text(this, label, 13, on ? Ui.TEXT : Ui.MUTED, false);
-        name.setSingleLine(true);
+        final TextView name = Ui.text(this, label, Ui.TEXT_BODY, on ? Ui.TEXT : Ui.MUTED, false);
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         row.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -3657,6 +3684,30 @@ public class SidebarService extends Service {
 
     private static int blend(int from, int to, float t) {
         return (Integer) new ArgbEvaluator().evaluate(t, from, to);
+    }
+
+    /** Small dot on a toggled-on icon, so state is not signalled by colour alone. */
+    private void setToggleBadge(View box, boolean on) {
+        if (!(box instanceof android.widget.FrameLayout)) return;
+        android.widget.FrameLayout f = (android.widget.FrameLayout) box;
+        View badge = f.findViewWithTag("toggle_badge");
+        if (!on) {
+            if (badge != null) f.removeView(badge);
+            return;
+        }
+        if (badge != null) return;
+        View dot = new View(this);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(Ui.TEXT);
+        dot.setBackground(g);
+        dot.setTag("toggle_badge");
+        android.widget.FrameLayout.LayoutParams lp =
+                new android.widget.FrameLayout.LayoutParams(dp(5), dp(5),
+                        Gravity.TOP | Gravity.END);
+        lp.topMargin = dp(7);
+        lp.rightMargin = dp(7);
+        f.addView(dot, lp);
     }
 
     private void setBoxColor(View v, int color) {
@@ -4324,8 +4375,9 @@ public class SidebarService extends Service {
     // ------------------------------------------------------------ shared bits
 
     private TextView pill(String label, boolean primary) {
-        TextView t = Ui.text(this, label, 13, primary ? 0xFF0B1020 : Ui.TEXT, primary);
+        TextView t = Ui.text(this, label, Ui.TEXT_BODY, primary ? 0xFF0B1020 : Ui.TEXT, primary);
         t.setGravity(Gravity.CENTER);
+        t.setMinHeight(dp(48));
         t.setBackground(Ui.bg(primary ? Ui.ACCENT : ITEM_BG_SOFT, this, 14));
         t.setPadding(dp(12), dp(9), dp(12), dp(9));
         Ui.press(t, 0.94f);
@@ -4333,7 +4385,7 @@ public class SidebarService extends Service {
     }
 
     private TextView label(String text) {
-        TextView t = Ui.text(this, text, 10, Ui.MUTED, true);
+        TextView t = Ui.text(this, text, Ui.TEXT_CAPTION, Ui.MUTED, true);
         t.setLetterSpacing(0.12f);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

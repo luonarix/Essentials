@@ -47,7 +47,10 @@ public class FeaturesActivity extends Activity {
 
         LinearLayout header = Ui.row(this);
         header.setPadding(Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 6));
-        TextView back = Ui.text(this, "\u2039", 30, Ui.TEXT, false);
+        TextView back = Ui.text(this, "\u2039", Ui.TEXT_HERO, Ui.TEXT, false);
+        back.setContentDescription("Quay lại");
+        back.setMinWidth(Ui.dp(this, 48));
+        back.setMinHeight(Ui.dp(this, 48));
         back.setGravity(Gravity.CENTER);
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -56,7 +59,7 @@ public class FeaturesActivity extends Activity {
         });
         header.addView(back, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));
         Ui.press(back, 0.88f);
-        header.addView(Ui.text(this, "Tính năng & dữ liệu", 22, Ui.TEXT, true));
+        header.addView(Ui.text(this, "Tính năng & dữ liệu", Ui.TEXT_TITLE, Ui.TEXT, true));
         root.addView(header);
 
         ScrollView sv = new ScrollView(this);
@@ -71,9 +74,9 @@ public class FeaturesActivity extends Activity {
         LinearLayout perms = Ui.row(this);
         perms.setBackground(Ui.framed(Ui.SURFACE, this, 16));
         perms.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
-        perms.addView(Ui.text(this, "Quyền hệ thống", 14, Ui.TEXT, true),
+        perms.addView(Ui.text(this, "Quyền hệ thống", Ui.TEXT_BODY, Ui.TEXT, true),
                 Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        perms.addView(Ui.text(this, "Kiểm tra \u203a", 12, Ui.ACCENT, true));
+        perms.addView(Ui.text(this, "Kiểm tra \u203a", Ui.TEXT_BODY, Ui.ACCENT, true));
         perms.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 startActivity(new Intent(FeaturesActivity.this,
@@ -87,7 +90,7 @@ public class FeaturesActivity extends Activity {
         pp.topMargin = Ui.dp(this, 10);
         body.addView(perms, pp);
 
-        summary = Ui.text(this, "", 12, Ui.MUTED, false);
+        summary = Ui.text(this, "", Ui.TEXT_BODY, Ui.MUTED, false);
         LinearLayout.LayoutParams sp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         sp.topMargin = Ui.dp(this, 20);
@@ -130,7 +133,7 @@ public class FeaturesActivity extends Activity {
         card.setBackground(Ui.framed(Ui.SURFACE, this, 18));
         card.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
 
-        card.addView(Ui.text(this, "Sao lưu & khôi phục", 15, Ui.TEXT, true));
+        card.addView(Ui.text(this, "Sao lưu & khôi phục", Ui.TEXT_BODY, Ui.TEXT, true));
         TextView note = Ui.text(this,
                 "Ghi chú, mẫu giờ hẹn, bố cục thanh bên và mọi cài đặt vào một tệp JSON. "
                         + "Đổi máy hoặc cài lại thì khôi phục lại là xong.",
@@ -141,7 +144,7 @@ public class FeaturesActivity extends Activity {
         card.addView(note);
 
         LinearLayout row = Ui.row(this);
-        TextView backup = Ui.text(this, "Sao lưu", 13, 0xFF0B1020, true);
+        TextView backup = Ui.text(this, "Sao lưu", Ui.TEXT_BODY, 0xFF0B1020, true);
         backup.setGravity(Gravity.CENTER);
         backup.setBackground(Ui.bg(Ui.ACCENT, this, 12));
         backup.setPadding(Ui.dp(this, 18), Ui.dp(this, 9), Ui.dp(this, 18), Ui.dp(this, 9));
@@ -153,7 +156,7 @@ public class FeaturesActivity extends Activity {
         row.addView(backup);
         Ui.press(backup, 0.94f);
 
-        TextView restore = Ui.text(this, "Khôi phục", 13, Ui.TEXT, false);
+        TextView restore = Ui.text(this, "Khôi phục", Ui.TEXT_BODY, Ui.TEXT, false);
         restore.setGravity(Gravity.CENTER);
         restore.setBackground(Ui.framed(0x33FFFFFF, this, 12));
         restore.setPadding(Ui.dp(this, 18), Ui.dp(this, 9), Ui.dp(this, 18), Ui.dp(this, 9));
@@ -214,18 +217,21 @@ public class FeaturesActivity extends Activity {
         LinearLayout text = Ui.col(this);
         LinearLayout.LayoutParams tp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tp.leftMargin = Ui.dp(this, 10);
-        text.addView(Ui.text(this, item.label, 14, on ? Ui.TEXT : Ui.MUTED, false));
+        text.addView(Ui.text(this, item.label, Ui.TEXT_BODY, on ? Ui.TEXT : Ui.MUTED, false));
         TextView state = Ui.text(this,
                 on ? (pin ? "Đang bật · đã ghim" : "Đang bật") : "Đang ẩn",
-                10, on ? (pin ? 0xFF6FE3A1 : Ui.MUTED) : 0xFFFFB05A, false);
+                Ui.TEXT_CAPTION, on ? (pin ? 0xFF6FE3A1 : Ui.MUTED) : 0xFFFFB05A, false);
         state.setLayoutParams(Ui.lp());
         Ui.margin(this, state, 0, 2, 0, 0);
         text.addView(state);
         row.addView(text, tp);
 
-        TextView star = Ui.text(this, pin ? "\u2605" : "\u2606", 22,
+        TextView star = Ui.text(this, pin ? "\u2605" : "\u2606", Ui.TEXT_TITLE,
                 pin ? 0xFFFFD166 : Ui.MUTED, false);
         star.setGravity(Gravity.CENTER);
+        star.setMinWidth(Ui.dp(this, 48));
+        star.setMinHeight(Ui.dp(this, 48));
+        star.setContentDescription(pin ? "Bỏ ghim " + item.label : "Ghim " + item.label);
         star.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4));
         star.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -237,9 +243,11 @@ public class FeaturesActivity extends Activity {
         row.addView(star);
         Ui.press(star, 0.9f);
 
-        final TextView toggle = Ui.text(this, on ? "Bật" : "Tắt", 11,
+        final TextView toggle = Ui.text(this, on ? "Bật" : "Tắt", Ui.TEXT_CAPTION,
                 on ? 0xFF0B1020 : Ui.TEXT, true);
         toggle.setGravity(Gravity.CENTER);
+        toggle.setMinWidth(Ui.dp(this, 48));
+        toggle.setMinHeight(Ui.dp(this, 48));
         toggle.setBackground(Ui.bg(on ? 0xFF6FE3A1 : 0x33FFFFFF, this, 12));
         toggle.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
         toggle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));

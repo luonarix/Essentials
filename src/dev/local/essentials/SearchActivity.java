@@ -39,7 +39,10 @@ public class SearchActivity extends Activity {
         LinearLayout header = Ui.row(this);
         header.setPadding(Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 6));
 
-        TextView back = Ui.text(this, "\u2039", 30, Ui.TEXT, false);
+        TextView back = Ui.text(this, "\u2039", Ui.TEXT_HERO, Ui.TEXT, false);
+        back.setContentDescription("Quay lại");
+        back.setMinWidth(Ui.dp(this, 48));
+        back.setMinHeight(Ui.dp(this, 48));
         back.setGravity(Gravity.CENTER);
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -48,7 +51,7 @@ public class SearchActivity extends Activity {
         });
         header.addView(back, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));
         Ui.press(back, 0.88f);
-        header.addView(Ui.text(this, "Tìm công cụ", 22, Ui.TEXT, true));
+        header.addView(Ui.text(this, "Tìm công cụ", Ui.TEXT_TITLE, Ui.TEXT, true));
         root.addView(header);
 
         input = new EditText(this);
@@ -73,7 +76,7 @@ public class SearchActivity extends Activity {
             }
         });
 
-        count = Ui.text(this, "", 11, Ui.MUTED, false);
+        count = Ui.text(this, "", Ui.TEXT_CAPTION, Ui.MUTED, false);
         count.setLayoutParams(Ui.lp());
         Ui.margin(this, count, 20, 10, 20, 0);
         root.addView(count);
@@ -134,7 +137,7 @@ public class SearchActivity extends Activity {
         box.addView(icon, Ui.lp(Ui.dp(this, 20), Ui.dp(this, 20)));
         r.addView(box, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));
 
-        TextView label = Ui.text(this, item.label, 15, Ui.TEXT, false);
+        TextView label = Ui.text(this, item.label, Ui.TEXT_BODY, Ui.TEXT, false);
         LinearLayout.LayoutParams lp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp.leftMargin = Ui.dp(this, 12);
         r.addView(label, lp);

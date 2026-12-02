@@ -44,6 +44,9 @@ public class StopwatchActivity extends Activity {
         header.setPadding(Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 8));
 
         TextView back = Ui.text(this, "\u2039", 30, Ui.TEXT, false);
+        back.setContentDescription("Quay lại");
+        back.setMinWidth(Ui.dp(this, 48));
+        back.setMinHeight(Ui.dp(this, 48));
         back.setGravity(Gravity.CENTER);
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {

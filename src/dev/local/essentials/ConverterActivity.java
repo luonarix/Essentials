@@ -45,6 +45,9 @@ public class ConverterActivity extends Activity {
 
         LinearLayout header = Ui.row(this);
         TextView back = Ui.text(this, "\u2039", 30, Ui.TEXT, false);
+        back.setContentDescription("Quay lại");
+        back.setMinWidth(Ui.dp(this, 48));
+        back.setMinHeight(Ui.dp(this, 48));
         back.setGravity(Gravity.CENTER);
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
