@@ -102,7 +102,8 @@ public class SidebarService extends Service {
 
     // handle resting / tucked geometry
     private static final int HANDLE_W_DP = 40;        // window is wider than the chip
-    private static final int HANDLE_CHIP_DP = 26;     // chip when resting
+    private static final int HANDLE_CHIP_DP = 8;      // thin bar when resting
+    private static final int HANDLE_CHIP_OPEN_DP = 26; // pill when open / touched
     private static final int HANDLE_H_NORMAL = 68;
     private static final int HANDLE_H_TUCKED = 118;
     private static final int HANDLE_X_NORMAL = 10;
@@ -603,7 +604,7 @@ public class SidebarService extends Service {
         handleChip = new View(this);
         handleBg = new GradientDrawable();
         handleBg.setColor(GLASS_HANDLE);
-        handleBg.setCornerRadius(dp(Ui.RADIUS_INNER));
+        handleBg.setCornerRadius(dp(Ui.RADIUS_PILL));
         strokePx = 0;
         handleChip.setBackground(handleBg);
         chipWidthPx = dp(HANDLE_CHIP_DP);
@@ -645,6 +646,7 @@ public class SidebarService extends Service {
             return false;
         }
         handle = box;
+        box.setContentDescription("Tay nắm thanh bên");
         box.setOnTouchListener(new View.OnTouchListener() {
             float startRaw;
             int startParam;
@@ -654,6 +656,8 @@ public class SidebarService extends Service {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         handler.removeCallbacks(tuckIdle);
+                        // Resting bar widens into a pill under the finger.
+                        setChipWidth(dp(HANDLE_CHIP_OPEN_DP));
                         startRaw = e.getRawY();
                         startParam = handleParams.y;
                         moved = false;
@@ -680,6 +684,7 @@ public class SidebarService extends Service {
                             if (tucked) animateHandle(false);
                             togglePanel();
                         }
+                        if (!panelOpen) setChipWidth(dp(HANDLE_CHIP_DP));
                         untuckingAtDown = false;
                         return true;
                     default:
@@ -690,8 +695,18 @@ public class SidebarService extends Service {
         return true;
     }
 
+    /** Width of the visible bar; the tuck animation also drives this. */
+    private void setChipWidth(int px) {
+        chipWidthPx = px;
+        if (handleChip == null) return;
+        ViewGroup.LayoutParams lp = handleChip.getLayoutParams();
+        lp.width = px;
+        handleChip.setLayoutParams(lp);
+    }
+
     /** Chevron rotates, border/icon brighten. */
     private void setHandleOpen(boolean open) {
+        setChipWidth(dp(open ? HANDLE_CHIP_OPEN_DP : HANDLE_CHIP_DP));
         if (chevron != null) {
             chevron.animate()
                     .rotation(open ? 180f : 0f)
@@ -959,6 +974,7 @@ public class SidebarService extends Service {
         // Off-screen on the menu's own edge before the first frame, so the
         // slide-in never flashes at its final position.
         menu.setTranslationX(dp(left ? -340 : 340));
+        menu.setAlpha(0f);
         root.addView(menu, mp);
 
         // Size the tab column from the menu's measured width up front, so tabs
@@ -989,7 +1005,7 @@ public class SidebarService extends Service {
         menu.post(new Runnable() {
             public void run() {
                 if (dockMenu == null) return;
-                dockMenu.animate().translationX(0f)
+                dockMenu.animate().translationX(0f).alpha(1f)
                         .setDuration(anim(ANIM_MS))
                         .setInterpolator(Ui.emphasizedDecelerate())
                         .start();
@@ -1176,6 +1192,7 @@ public class SidebarService extends Service {
                     ? dockMenu.getWidth() + dp(60) : dp(340);
             dockMenu.animate()
                     .translationX(panelOnRight ? travel : -travel)
+                    .alpha(0f)
                     .setDuration(anim(ANIM_MS))
                     .setInterpolator(Ui.standard())
                     .withEndAction(new Runnable() {
@@ -1257,20 +1274,30 @@ public class SidebarService extends Service {
         }
         if (tabViews.containsKey(key) || dockTabs == null) return;
 
+        if (card instanceof LinearLayout) {
+            LinearLayout cardCol = (LinearLayout) card;
+            if (cardCol.findViewWithTag("tab_handle") == null) {
+                View handle = Kit.bottomSheetHandle(this);
+                handle.setTag("tab_handle");
+                cardCol.addView(handle, 0);
+            }
+        }
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.bottomMargin = dp(8);
         card.setAlpha(0f);
         card.setTranslationX(dp(-22));
+        card.setScaleX(0.96f);
+        card.setScaleY(0.96f);
         dockTabs.addView(card, p);
         tabViews.put(key, card);
         dockScroll.setVisibility(View.VISIBLE);
         paintTabButton(key, true);
         handler.removeCallbacks(autoHide);
 
-        card.animate().alpha(1f).translationX(0f)
+        card.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f)
                 .setDuration(anim(TAB_ANIM_MS))
-                .setInterpolator(Ui.standard())
+                .setInterpolator(Ui.emphasizedDecelerate())
                 .start();
 
         // Tabs with text fields need a focusable window before the first tap,
@@ -1323,6 +1350,7 @@ public class SidebarService extends Service {
             int cardH = card.getHeight();
             if (cardH <= 0) cardH = card.getMeasuredHeight();
             if (cardH <= 0) cardH = dp(120);
+            final int fullH = cardH;
             final int shift = cardH + (lp != null ? lp.bottomMargin : 0);
 
             ValueAnimator out = ValueAnimator.ofFloat(0f, 1f);
@@ -1332,12 +1360,14 @@ public class SidebarService extends Service {
                 public void onAnimationUpdate(ValueAnimator a) {
                     if (dockTabs == null) return;
                     float f = a.getAnimatedFraction();
-                    card.setAlpha(1f - f);
-                    card.setTranslationX(-dp(22) * f);
-                    float up = -shift * f;
-                    for (int i = 0; i < below.size(); i++) {
-                        below.get(i).setTranslationY(up);
+                    // Collapse the card's height so the column below slides up
+                    // through a real layout, then fade it out at the end.
+                    if (lp != null) {
+                        lp.height = Math.max(0, Math.round(fullH * (1f - f)));
+                        card.setLayoutParams(lp);
                     }
+                    card.setAlpha(1f - f * f);
+                    card.setTranslationX(-dp(16) * f);
                 }
             });
             out.addListener(new AnimatorListenerAdapter() {
@@ -1345,9 +1375,6 @@ public class SidebarService extends Service {
                 public void onAnimationEnd(Animator a) {
                     // Reset to zero in the same frame the card is removed:
                     // layout repositions them to exactly that spot, so no jump.
-                    for (int i = 0; i < below.size(); i++) {
-                        below.get(i).setTranslationY(0f);
-                    }
                     if (dockTabs != null) dockTabs.removeView(card);
                     if (lastTab && tabViews.isEmpty() && dockScroll != null) {
                         dockScroll.setVisibility(View.GONE);
@@ -1386,8 +1413,21 @@ public class SidebarService extends Service {
         if (id == null) return;
         View b = menuButtons.get(id);
         if (b == null) return;
-        b.setBackground(Ui.bg(on ? Ui.ACCENT_SOFT : ITEM_BG_SOFT,
-                this, Ui.RADIUS_INNER));
+        b.setBackground(Ui.bg(ITEM_BG_SOFT, this, Ui.RADIUS_INNER));
+        // Open tool: a tonal pill sits behind the icon instead of a frame.
+        if (!(b instanceof FrameLayout)) return;
+        FrameLayout box = (FrameLayout) b;
+        View old = box.findViewWithTag("rail_indicator");
+        if (on) {
+            if (old != null) return;
+            View pill = new View(this);
+            pill.setTag("rail_indicator");
+            pill.setBackground(Ui.bg(Ui.ACCENT_SOFT, this, Ui.RADIUS_PILL));
+            box.addView(pill, 0, new FrameLayout.LayoutParams(
+                    dp(40), dp(40), Gravity.CENTER));
+        } else if (old != null) {
+            box.removeView(old);
+        }
     }
 
     /** The dock window becomes focusable only while the note editor needs IME. */
@@ -1462,19 +1502,13 @@ public class SidebarService extends Service {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final String owner = buildingTab;
-        TextView close = Ui.text(this, "\u00d7", Ui.TEXT_GLYPH, Ui.MUTED, false);
-        close.setGravity(Gravity.CENTER);
-        close.setMinWidth(dp(48));
-        close.setMinHeight(dp(48));
-        close.setContentDescription("Đóng tab");
-        close.setOnClickListener(new View.OnClickListener() {
+        row.addView(Kit.glyphButton(this, "\u00d7", "Đóng tab",
+                new View.OnClickListener() {
             public void onClick(View v) {
                 if (owner != null) closeTab(owner);
                 else closePanel();
             }
-        });
-        row.addView(close);
-        Ui.press(close, 0.86f);
+        }));
         return row;
     }
 
@@ -2358,7 +2392,7 @@ public class SidebarService extends Service {
         body.setLineSpacing(dp(4), 1f);
         int pad = dp(10);
         body.setPadding(pad, pad, pad, pad);
-        body.setBackground(Ui.framed(0x33000000, this, 14));
+        body.setBackground(Ui.bg(Ui.SURFACE_HI, this, Ui.RADIUS_INNER));
         sv.addView(body, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         sv.setMaxHeight(tabScrollMax());
@@ -3600,30 +3634,27 @@ public class SidebarService extends Service {
         wrap.addView(sv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView add = Ui.text(this, "+ Thêm ứng dụng", Ui.TEXT_BODY, Ui.ACCENT, false);
-        add.setMinHeight(dp(48));
-        add.setPadding(0, dp(Ui.SPACE_12), 0, dp(Ui.SPACE_8));
-        add.setOnClickListener(new View.OnClickListener() {
+        TextView add = Kit.tonalButton(this, "+  Thêm ứng dụng",
+                new View.OnClickListener() {
             public void onClick(View v) {
                 closePanel();
                 open(AddShortcutActivity.class);
             }
         });
-        wrap.addView(add);
-        Ui.press(add, 0.95f);
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        addLp.topMargin = dp(Ui.SPACE_8);
+        wrap.addView(add, addLp);
 
-        TextView done = Ui.text(this, "Xong", Ui.TEXT_BODY, Ui.ON_ACCENT, true);
-        done.setGravity(Gravity.CENTER);
-        done.setMinHeight(dp(48));
-        done.setBackground(Ui.bg(Ui.ACCENT, this, Ui.RADIUS_PILL));
-        done.setPadding(0, dp(Ui.SPACE_12), 0, dp(Ui.SPACE_12));
-        done.setOnClickListener(new View.OnClickListener() {
+        TextView done = Kit.primaryButton(this, "Xong", new View.OnClickListener() {
             public void onClick(View v) {
                 closeTab(TAB_EDITOR);
             }
         });
-        wrap.addView(done);
-        Ui.press(done, 0.97f);
+        LinearLayout.LayoutParams doneLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        doneLp.topMargin = dp(Ui.SPACE_8);
+        wrap.addView(done, doneLp);
         return wrap;
     }
 
@@ -3647,30 +3678,67 @@ public class SidebarService extends Service {
         row.addView(name, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        final TextView mark = Ui.text(this, on ? "✓" : "○", Ui.TEXT_TITLE,
-                on ? Ui.ACCENT : Ui.MUTED, true);
-        mark.setGravity(Gravity.CENTER);
-        mark.setMinWidth(dp(48));
-        mark.setMinHeight(dp(48));
-        row.addView(mark);
-
-        row.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Side.toggle(SidebarService.this, id);
-                boolean now = Side.has(SidebarService.this, id);
-                mark.setText(now ? "✓" : "○");
-                mark.setTextColor(now ? Ui.ACCENT : Ui.MUTED);
-                name.setTextColor(now ? Ui.TEXT : Ui.MUTED);
-                mark.animate().scaleX(1.35f).scaleY(1.35f).setDuration(anim(Ui.MOTION_FAST))
-                        .withEndAction(new Runnable() {
-                            public void run() {
-                                mark.animate().scaleX(1f).scaleY(1f).setDuration(anim(Ui.MOTION_FAST)).start();
-                            }
-                        }).start();
+        final Kit.SwitchView sw = new Kit.SwitchView(this);
+        sw.setLabel(label);
+        sw.setChecked(on, false);
+        sw.setOnChecked(new Kit.OnChecked() {
+            public void onCheckedChanged(boolean checked) {
+                if (Side.has(SidebarService.this, id) != checked) {
+                    Side.toggle(SidebarService.this, id);
+                }
+                name.setTextColor(checked ? Ui.TEXT : Ui.MUTED);
             }
         });
+        row.addView(sw, new LinearLayout.LayoutParams(
+                dp(56), dp(Theme.TOUCH_MIN)));
+
+        final TextView handle = Ui.text(this, "\u2261", Ui.TEXT_TITLE, Ui.MUTED, false);
+        handle.setGravity(Gravity.CENTER);
+        handle.setMinWidth(dp(48));
+        handle.setMinHeight(dp(48));
+        handle.setContentDescription("Kéo để đổi thứ tự " + label);
+        handle.setOnTouchListener(new View.OnTouchListener() {
+            float downRaw;
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downRaw = e.getRawY();
+                        v.setAlpha(0.6f);
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        v.setTranslationY(e.getRawY() - downRaw);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        v.setAlpha(1f);
+                        v.setTranslationY(0f);
+                        int steps = Math.round((e.getRawY() - downRaw) / (float) dp(64));
+                        reorderSidebar(id, steps);
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        });
+        row.addView(handle);
         Ui.press(row, 0.98f);
         return row;
+    }
+
+    /** Moves a sidebar tool by n positions and rebuilds the editor. */
+    private void reorderSidebar(String id, int steps) {
+        if (steps == 0) return;
+        List<String> ids = Side.items(this);
+        int from = ids.indexOf(id);
+        if (from < 0) return;
+        int to = Math.max(0, Math.min(ids.size() - 1, from + steps));
+        if (to == from) return;
+        ids.remove(from);
+        ids.add(to, id);
+        Side.setItems(this, ids);
+        closeTab(TAB_EDITOR);
+        showEditor();
+        toast("Đã lưu thứ tự tiện ích");
     }
 
     // ------------------------------------------------------------ state
