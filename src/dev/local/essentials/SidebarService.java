@@ -46,6 +46,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -802,6 +803,9 @@ public class SidebarService extends Service {
      */
     private void animateHandle(final boolean toTucked) {
         if (handleAnim != null) handleAnim.cancel();
+        if (handle == null || handleParams == null || handleChip == null) return;
+
+        final boolean left = Side.sidebarLeft(this);
         final int fromX = handleParams.x;
         final int toX = dp(toTucked ? HANDLE_X_TUCKED : HANDLE_X_NORMAL);
         final int fromH = handleParams.height;
@@ -813,7 +817,6 @@ public class SidebarService extends Service {
         final int fromBar = chipWidthPx;
         final int toBar = toTucked
                 ? tuckBarPx() + overhang : dp(HANDLE_CHIP_DP);
-        final boolean left = Side.sidebarLeft(this);
         final FrameLayout.LayoutParams fromChipLp =
                 (FrameLayout.LayoutParams) handleChip.getLayoutParams();
         final int fromChipMargin = left ? fromChipLp.leftMargin : fromChipLp.rightMargin;
@@ -827,53 +830,89 @@ public class SidebarService extends Service {
                 ? Math.max(0, (tuckBarPx() - dp(HANDLE_CHEVRON_DP)) / 2)
                 : dp(HANDLE_CHEVRON_MARGIN_DP);
 
+        // Reserve the tallest box once, before the animation, then animate the
+        // chip inside it. The window is relaid out at most twice: once to make
+        // room, once when the motion has settled.
+        final int boxH = Math.max(fromH, toH);
+        final int barBox = Math.max(fromBar, toBar);
+        final int edge = left ? 1 : -1;
+        final float chipDelta = (fromX - toX) + edge * (fromChipMargin - toChipMargin);
+        final float chevronDelta = (fromX - toX) + edge * (fromMargin - toMargin);
+        handleParams.x = toX;
+        handleParams.height = boxH;
+        handleParams.y = clamp(center - boxH / 2, 0, Math.max(0, screenH() - boxH));
+        FrameLayout.LayoutParams clp0 =
+                (FrameLayout.LayoutParams) handleChip.getLayoutParams();
+        clp0.width = barBox;
+        if (left) clp0.leftMargin = toChipMargin;
+        else clp0.rightMargin = toChipMargin;
+        handleChip.setLayoutParams(clp0);
+        handleChip.setPivotX(left ? 0f : barBox);
+        handleChip.setPivotY(boxH / 2f);
+        handleChip.setTranslationX(chipDelta);
+        handleChip.setScaleX(fromBar / (float) barBox);
+        handleChip.setScaleY(fromH / (float) boxH);
+        Ui.hw(handleChip);
+        if (chevron != null) {
+            FrameLayout.LayoutParams clp =
+                    (FrameLayout.LayoutParams) chevron.getLayoutParams();
+            if (left) clp.leftMargin = toMargin;
+            else clp.rightMargin = toMargin;
+            chevron.setLayoutParams(clp);
+            chevron.setTranslationX(chevronDelta);
+        }
+        try {
+            wm.updateViewLayout(handle, handleParams);
+        } catch (Exception ignored) {
+        }
+
         FrameMeter.begin(this, "handle");
         handleAnim = ValueAnimator.ofFloat(0f, 1f);
         handleAnim.setDuration(anim(Ui.MOTION_SLOW));
-        handleAnim.setInterpolator(Ui.emphasizedDecelerate());
+        handleAnim.setInterpolator(Motion.spring(Motion.DAMPING_PANEL, Ui.MOTION_SLOW));
         handleAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator a) {
                 float t = a.getAnimatedFraction();
-                handleParams.x = Math.round(fromX + (toX - fromX) * t);
-                handleParams.height = Math.round(fromH + (toH - fromH) * t);
-                handleParams.y = clamp(center - handleParams.height / 2, 0, maxY());
+                if (handleChip == null) return;
+                handleChip.setScaleX(fromBar / (float) barBox
+                        + (toBar / (float) barBox - fromBar / (float) barBox) * t);
+                handleChip.setScaleY(fromH / (float) boxH
+                        + (toH / (float) boxH - fromH / (float) boxH) * t);
+                handleChip.setTranslationX(chipDelta * (1f - t));
                 handle.setAlpha(fromA + (toA - fromA) * t);
-                int barW = Math.round(fromBar + (toBar - fromBar) * t);
-                int chipMargin = Math.round(fromChipMargin
-                        + (toChipMargin - fromChipMargin) * t);
-                if (handleChip != null) {
-                    FrameLayout.LayoutParams lp =
-                            (FrameLayout.LayoutParams) handleChip.getLayoutParams();
-                    int currentMargin = left ? lp.leftMargin : lp.rightMargin;
-                    if (barW != chipWidthPx || currentMargin != chipMargin) {
-                        chipWidthPx = barW;
-                        lp.width = barW;
-                        if (left) lp.leftMargin = chipMargin;
-                        else lp.rightMargin = chipMargin;
-                        handleChip.setLayoutParams(lp);
-                    }
-                }
                 if (chevron != null) {
-                    // the arrow stays visible, sliding left as the chip narrows
-                    int margin = Math.round(fromMargin + (toMargin - fromMargin) * t);
-                    FrameLayout.LayoutParams clp =
-                            (FrameLayout.LayoutParams) chevron.getLayoutParams();
-                    int current = left ? clp.leftMargin : clp.rightMargin;
-                    if (current != margin) {
-                        if (left) clp.leftMargin = margin;
-                        else clp.rightMargin = margin;
-                        chevron.setLayoutParams(clp);
-                    }
-                }
-                try {
-                    wm.updateViewLayout(handle, handleParams);
-                } catch (Exception ignored) {
+                    chevron.setTranslationX(chevronDelta * (1f - t));
                 }
             }
         });
         handleAnim.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(android.animation.Animator a) {
+                // Settle: drop the transforms, shrink the window to its final
+                // height and put the chip back at its resting size.
+                if (handleChip != null) {
+                    handleChip.setScaleX(1f);
+                    handleChip.setScaleY(1f);
+                    handleChip.setTranslationX(0f);
+                    Ui.sw(handleChip);
+                    FrameLayout.LayoutParams lp =
+                            (FrameLayout.LayoutParams) handleChip.getLayoutParams();
+                    lp.width = toBar;
+                    if (left) lp.leftMargin = toChipMargin;
+                    else lp.rightMargin = toChipMargin;
+                    handleChip.setLayoutParams(lp);
+                    chipWidthPx = toBar;
+                }
+                if (chevron != null) chevron.setTranslationX(0f);
+                if (handle != null && handleParams != null) {
+                    handleParams.x = toX;
+                    handleParams.height = toH;
+                    handleParams.y = clamp(center - toH / 2, 0, Math.max(0, screenH() - toH));
+                    try {
+                        wm.updateViewLayout(handle, handleParams);
+                    } catch (Exception ignored) {
+                    }
+                }
                 FrameMeter.end("handle");
             }
         });
@@ -1064,19 +1103,20 @@ public class SidebarService extends Service {
         menu.post(new Runnable() {
             public void run() {
                 if (dockMenu == null) return;
+                // Only the panel itself moves; the tabs inside are already
+                // final, so nothing shifts after the first frame.
+                Ui.hw(dockMenu);
                 dockMenu.animate().translationX(0f).alpha(1f)
-                        .setDuration(anim(ANIM_MS))
-                        .setInterpolator(Ui.emphasizedDecelerate())
+                        .setDuration(anim(Ui.MOTION_BASE))
+                        .setInterpolator(Motion.spring(
+                                Motion.DAMPING_PANEL, Ui.MOTION_BASE))
+                        .withEndAction(new Runnable() {
+                            public void run() {
+                                Ui.sw(dockMenu);
+                                if (dockMenu != null) dockMenu.setTranslationX(0f);
+                            }
+                        })
                         .start();
-
-                for (View tab : tabViews.values()) {
-                    tab.setAlpha(0f);
-                    tab.setTranslationX(dp(left ? 22 : -22));
-                    tab.animate().alpha(1f).translationX(0f)
-                            .setDuration(anim(Ui.MOTION_BASE))
-                            .setInterpolator(Ui.standard())
-                            .start();
-                }
             }
         });
 
@@ -1192,8 +1232,9 @@ public class SidebarService extends Service {
         final int travel = widthPx == ViewGroup.LayoutParams.WRAP_CONTENT
                 ? dp(340)
                 : widthPx + dp(right ? PANEL_INSET_DP : EDGE_INSET_DP);
-        card.setAlpha(1f);
+        card.setAlpha(0f);
         card.setTranslationX(right ? travel : -travel);
+        Ui.hw(card);
         FrameMeter.begin(this, "dock_open");
         final FrameLayout.LayoutParams cpRef = cp;
         card.post(new Runnable() {
@@ -1209,17 +1250,17 @@ public class SidebarService extends Service {
                 }
                 card.animate()
                         .translationX(0f)
+                        .alpha(1f)
                         .setDuration(anim(ANIM_MS))
-                        .setInterpolator(Ui.emphasizedDecelerate())
+                        .setInterpolator(Motion.spring(
+                                Motion.DAMPING_PANEL, ANIM_MS))
                         .withEndAction(new Runnable() {
                             public void run() {
+                                Ui.sw(card);
                                 FrameMeter.end("dock_open");
                             }
                         })
                         .start();
-                if (card instanceof ViewGroup) {
-                    Ui.stagger((ViewGroup) card, 50, 20);
-                }
             }
         });
 
@@ -1253,13 +1294,14 @@ public class SidebarService extends Service {
         if (dockScroll != null) {
             dockScroll.animate().alpha(0f)
                     .translationX(panelOnRight ? -dp(22) : dp(22))
-                    .setDuration(anim(TAB_ANIM_MS))
+                    .setDuration(anim(Ui.MOTION_FAST))
                     .setInterpolator(Ui.standard())
                     .start();
         }
         if (dockMenu != null) {
             final int travel = dockMenu.getWidth() > 0
                     ? dockMenu.getWidth() + dp(60) : dp(340);
+            Ui.hw(dockMenu);
             dockMenu.animate()
                     .translationX(panelOnRight ? travel : -travel)
                     .alpha(0f)
@@ -1285,7 +1327,8 @@ public class SidebarService extends Service {
         if (dockScroll != null) dockScroll.animate().cancel();
         if (root != null) {
             try {
-                Ui.cancel(root);                wm.removeView(root);
+                Ui.cancelTree(root);
+                wm.removeView(root);
             } catch (Exception ignored) {
             }
         }
@@ -1367,11 +1410,13 @@ public class SidebarService extends Service {
         handler.removeCallbacks(autoHide);
 
         FrameMeter.begin(this, "tab_open");
+        Ui.hw(card);
         card.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f)
                 .setDuration(anim(TAB_ANIM_MS))
-                .setInterpolator(Ui.emphasizedDecelerate())
+                .setInterpolator(Motion.spring(Motion.DAMPING_PANEL, TAB_ANIM_MS))
                 .withEndAction(new Runnable() {
                     public void run() {
+                        Ui.sw(card);
                         FrameMeter.end("tab_open");
                     }
                 })
@@ -1407,61 +1452,45 @@ public class SidebarService extends Service {
 
         final boolean lastTab = tabViews.isEmpty();
         if (dockTabs != null) {
-            // Reverse of the entrance: fade out and slide back to the left.
+            final ViewGroup parent = dockTabs;
             card.animate().cancel();
             card.setAlpha(1f);
             card.setTranslationX(0f);
 
-            // Every tab below the closing one is moved up by exactly its
-            // height with a translation (pure GPU property, no layout pass),
-            // so the column drifts instead of snapping when the view goes.
-            final int index = dockTabs.indexOfChild(card);
+            final int index = parent.indexOfChild(card);
             final List<View> below = new ArrayList<>();
+            final List<Integer> oldTops = new ArrayList<>();
             if (index >= 0) {
-                for (int i = index + 1; i < dockTabs.getChildCount(); i++) {
-                    below.add(dockTabs.getChildAt(i));
+                for (int i = index + 1; i < parent.getChildCount(); i++) {
+                    View v = parent.getChildAt(i);
+                    below.add(v);
+                    oldTops.add(v.getTop());
                 }
             }
-            LinearLayout.LayoutParams lp =
-                    (LinearLayout.LayoutParams) card.getLayoutParams();
-            int cardH = card.getHeight();
-            if (cardH <= 0) cardH = card.getMeasuredHeight();
-            if (cardH <= 0) cardH = dp(120);
-            final int fullH = cardH;
-            final int shift = cardH + (lp != null ? lp.bottomMargin : 0);
 
-            ValueAnimator out = ValueAnimator.ofFloat(0f, 1f);
-            out.setDuration(anim(TAB_ANIM_MS));
-            out.setInterpolator(Ui.standard());
-            FrameMeter.begin(this, "tab_close");
-            out.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-                public void onAnimationUpdate(ValueAnimator a) {
-                    if (dockTabs == null) return;
-                    float f = a.getAnimatedFraction();
-                    // Collapse the card's height so the column below slides up
-                    // through a real layout, then fade it out at the end.
-                    if (lp != null) {
-                        lp.height = Math.max(0, Math.round(fullH * (1f - f)));
-                        card.setLayoutParams(lp);
-                    }
-                    card.setAlpha(1f - f * f);
-                    card.setTranslationX(-dp(16) * f);
-                }
-            });
-            out.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator a) {
-                    FrameMeter.end("tab_close");
-                    // Reset to zero in the same frame the card is removed:
-                    // layout repositions them to exactly that spot, so no jump.
-                    if (dockTabs != null) dockTabs.removeView(card);
-                    if (lastTab && tabViews.isEmpty() && dockScroll != null) {
-                        dockScroll.setVisibility(View.GONE);
-                        bumpAutoHide();
-                    }
-                }
-            });
-            out.start();
+            // Exit with transforms only: no layout parameter changes per frame.
+            Ui.hw(card);
+            card.animate().alpha(0f)
+                    .translationX(-dp(16))
+                    .scaleX(0.98f)
+                    .scaleY(0.98f)
+                    .setDuration(anim(Ui.MOTION_FAST))
+                    .setInterpolator(Ui.standard())
+                    .withEndAction(new Runnable() {
+                        public void run() {
+                            Ui.sw(card);
+                            parent.removeView(card);
+                            // FLIP: the column has already been re-laid out,
+                            // so each survivor starts at its old offset and
+                            // springs back to zero.
+                            flipUp(parent, below, oldTops);
+                            if (lastTab && tabViews.isEmpty() && dockScroll != null) {
+                                dockScroll.setVisibility(View.GONE);
+                                bumpAutoHide();
+                            }
+                        }
+                    })
+                    .start();
         } else if (lastTab && dockScroll != null) {
             dockScroll.setVisibility(View.GONE);
             bumpAutoHide();
@@ -1474,6 +1503,38 @@ public class SidebarService extends Service {
         }
         if (TAB_EDITOR.equals(key)) rebuildDockMenu();
         setDockFocusable(needsKeyboard());
+    }
+
+    /** One relayout, then a translation-only settle for the tabs that moved. */
+    private void flipUp(final ViewGroup parent, final List<View> views,
+                        final List<Integer> oldTops) {
+        if (views.isEmpty()) return;
+        final ViewTreeObserver vto = parent.getViewTreeObserver();
+        vto.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            public boolean onPreDraw() {
+                ViewTreeObserver live = parent.getViewTreeObserver();
+                if (live.isAlive()) live.removeOnPreDrawListener(this);
+                for (int i = 0; i < views.size(); i++) {
+                    final View v = views.get(i);
+                    float delta = oldTops.get(i) - v.getTop();
+                    if (Math.abs(delta) < 0.5f) continue;
+                    Ui.hw(v);
+                    v.setTranslationY(delta);
+                    v.animate().translationY(0f)
+                            .setDuration(anim(Ui.MOTION_BASE))
+                            .setInterpolator(Motion.spring(
+                                    Motion.DAMPING_PANEL, Ui.MOTION_BASE))
+                            .withEndAction(new Runnable() {
+                                public void run() {
+                                    Ui.sw(v);
+                                }
+                            })
+                            .start();
+                }
+                return true;
+            }
+        });
+        parent.requestLayout();
     }
 
     /** True while a tab with a text field is open, so the IME can show. */
@@ -1893,12 +1954,18 @@ public class SidebarService extends Service {
      * the layout already moved it, so a matching start offset animates back
      * to zero.
      */
-    private void slideToSlot(View sibling, int oldOffsetPx) {
+    private void slideToSlot(final View sibling, int oldOffsetPx) {
         sibling.animate().cancel();
+        Ui.hw(sibling);
         sibling.setTranslationY(oldOffsetPx);
         sibling.animate().translationY(0f)
                 .setDuration(anim(Ui.MOTION_BASE))
-                .setInterpolator(Ui.emphasizedDecelerate())
+                .setInterpolator(Motion.spring(Motion.DAMPING_PANEL, Ui.MOTION_BASE))
+                .withEndAction(new Runnable() {
+                    public void run() {
+                        Ui.sw(sibling);
+                    }
+                })
                 .start();
     }
 
@@ -1913,10 +1980,16 @@ public class SidebarService extends Service {
         }
         if (v != null) {
             v.setAlpha(1f);
+            Ui.hw(v);
             v.animate().translationY(0f).translationZ(0f)
                     .scaleX(1f).scaleY(1f)
                     .setDuration(anim(Ui.MOTION_BASE))
-                    .setInterpolator(Ui.emphasizedDecelerate())
+                    .setInterpolator(Motion.spring(Motion.DAMPING_PANEL, Ui.MOTION_BASE))
+                    .withEndAction(new Runnable() {
+                        public void run() {
+                            if (dragView == null) Ui.sw(v);
+                        }
+                    })
                     .start();
         }
         if (col == null) return;
@@ -3959,7 +4032,7 @@ public class SidebarService extends Service {
 
     /** Subtle press-in/press-out scale; does not consume the event. */
     private void addPressFeedback(final View v) {
-        addPressFeedback(v, 0.90f);
+        addPressFeedback(v, 0.97f);
     }
 
     private void addPressFeedback(final View v, final float scale) {
@@ -3967,15 +4040,23 @@ public class SidebarService extends Service {
             public boolean onTouch(View view, MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        // Immediate, so the press shows on the next vsync.
                         view.animate().cancel();
-                        view.animate().scaleX(scale).scaleY(scale)
-                                .setDuration(anim(Ui.MOTION_FAST)).start();
+                        Ui.hw(view);
+                        view.setScaleX(scale);
+                        view.setScaleY(scale);
                         break;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         view.animate().scaleX(1f).scaleY(1f)
                                 .setDuration(anim(Ui.MOTION_BASE))
-                                .setInterpolator(Ui.emphasizedDecelerate())
+                                .setInterpolator(Motion.spring(
+                                        Motion.DAMPING_PRESS, Ui.MOTION_BASE))
+                                .withEndAction(new Runnable() {
+                                    public void run() {
+                                        Ui.sw(view);
+                                    }
+                                })
                                 .start();
                         break;
                     default:

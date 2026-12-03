@@ -144,17 +144,6 @@ public class StopwatchActivity extends ScaledActivity {
         }, 380);
 
         // Content is final on the first frame; only new laps animate in.
-        Ui.rise(header, 20, 200);
-        display.setScaleX(0.94f);
-        display.setScaleY(0.94f);
-        display.animate().scaleX(1f).scaleY(1f)
-                .setDuration(Ui.motionEnabled(this) ? Ui.MOTION_SLOW : 0)
-                .setInterpolator(Ui.emphasizedDecelerate())
-                .start();
-        Ui.rise(display, 40, 300);
-        Ui.rise(hint, 100, 240);
-        Ui.rise(buttons, 150, 260);
-        Ui.rise(lap, 200, 260);
     }
 
     private long elapsed() {

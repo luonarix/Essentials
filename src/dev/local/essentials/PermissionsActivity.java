@@ -74,7 +74,6 @@ public class PermissionsActivity extends ScaledActivity {
         root.addView(sv, Ui.fill(1f));
 
         setContentView(root);
-        Ui.rise(header, 20, 200);
         refresh();
     }
 
@@ -169,8 +168,6 @@ public class PermissionsActivity extends ScaledActivity {
                                 Uri.parse("package:" + getPackageName())));
                     }
                 });
-
-        Ui.stagger(list, 30, 22);
     }
 
     private void add(int iconRes, String title, String desc, boolean granted,

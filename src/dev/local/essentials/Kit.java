@@ -556,7 +556,7 @@ final class Kit {
             }
             anim = android.animation.ValueAnimator.ofFloat(fraction, target);
             anim.setDuration(Theme.MOTION_BASE);
-            anim.setInterpolator(Ui.emphasizedDecelerate());
+            anim.setInterpolator(Motion.spring(Motion.DAMPING_SOFT, Theme.MOTION_BASE));
             anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
                 public void onAnimationUpdate(android.animation.ValueAnimator a) {
                     fraction = (Float) a.getAnimatedValue();

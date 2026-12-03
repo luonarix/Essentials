@@ -180,7 +180,6 @@ public class MainActivity extends ScaledActivity {
 
         setContentView(root);
         Shortcuts.sync(this);
-        Ui.stagger(body, 30, 22);
     }
 
     @Override

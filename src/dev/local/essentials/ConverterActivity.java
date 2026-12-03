@@ -156,10 +156,7 @@ public class ConverterActivity extends ScaledActivity {
         Ui.ripple(catSpinner);
         Ui.ripple(fromSpinner);
         Ui.ripple(toSpinner);
-        Ui.rise(header, 20, 200);
-        Ui.rise(catSpinner, 70, 240);
-        Ui.rise(card, 110, 260);
-        Ui.rise(swap, 160, 240);
+        // Every element is already in place on the first frame.
         Ui.press(swap, 0.94f);
         loadUnits();
     }

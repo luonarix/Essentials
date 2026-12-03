@@ -134,7 +134,6 @@ public class FeaturesActivity extends ScaledActivity {
         body.addView(list, lp);
 
         setContentView(root);
-        Ui.rise(header, 20, Theme.MOTION_BASE);
         render();
     }
 

@@ -163,6 +163,5 @@ public class GalleryActivity extends ScaledActivity {
         body.addView(swatches);
 
         setContentView(root);
-        Ui.stagger(body, 20, 18);
     }
 }

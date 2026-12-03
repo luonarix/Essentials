@@ -96,8 +96,6 @@ public class SearchActivity extends ScaledActivity {
         root.addView(sv, Ui.fill(1f));
 
         setContentView(root);
-        Ui.rise(header, 20, Theme.MOTION_BASE);
-        Ui.rise(input, 50, Theme.MOTION_BASE);
         render("");
         input.requestFocus();
         input.postDelayed(new Runnable() {

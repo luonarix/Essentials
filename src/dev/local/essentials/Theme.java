@@ -83,9 +83,9 @@ final class Theme {
     static final float TEXT_DISPLAY = 56f;
 
     /** Motion tokens, in ms. */
-    static final int MOTION_FAST = 90;
-    static final int MOTION_BASE = 200;
-    static final int MOTION_SLOW = 300;
+    static final int MOTION_FAST = 100;
+    static final int MOTION_BASE = 220;
+    static final int MOTION_SLOW = 320;
 
     /** Minimum touch target, in dp. */
     static final int TOUCH_MIN = 48;
