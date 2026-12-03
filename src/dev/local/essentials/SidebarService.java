@@ -938,7 +938,13 @@ public class SidebarService extends Service {
 
     /** Cap for a tab list: grows with the screen but always leaves the header visible. */
     private int tabScrollMax() {
-        return Math.max(dp(160), Math.min(dp(420), screenH() - dp(260)));
+        return Math.max(dp(160), Math.min(dp(560), screenH() - dp(260)));
+    }
+
+    /** Tallest the whole tab column may get inside the dock. */
+    private int dockMaxHeight() {
+        return Math.max(dp(180),
+                Math.min(tabScrollMax(), Math.round(screenH() * 0.60f)));
     }
 
     private int screenH() {
@@ -1031,8 +1037,7 @@ public class SidebarService extends Service {
 
         dockTabs = Ui.col(this);
         MaxScroll scroll = new MaxScroll(this);
-        scroll.setMaxHeight(Math.max(dp(160),
-                Math.min(tabScrollMax(), Math.round(screenH() * 0.60f))));
+        scroll.setMaxHeight(dockMaxHeight());
         scroll.setFillViewport(false);
         scroll.addView(dockTabs, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1435,8 +1440,29 @@ public class SidebarService extends Service {
         // Tabs with text fields need a focusable window before the first tap,
         // otherwise the IME never appears inside the overlay.
         setDockFocusable(needsKeyboard());
-        // The column keeps its current scroll position: opening a tab must not
-        // yank the whole dock down to the newest card's bottom edge.
+
+        // Show the new card from its own top edge. A tall card keeps its top
+        // visible and the rest is reached by scrolling the dock; a short card
+        // is brought fully into view. The dock never jumps to its very bottom.
+        card.post(new Runnable() {
+            public void run() {
+                if (dockScroll == null || dockTabs == null) return;
+                int top = card.getTop();
+                int height = card.getHeight();
+                int viewport = dockScroll.getHeight();
+                int current = dockScroll.getScrollY();
+                if (height <= 0 || viewport <= 0) return;
+                int target;
+                if (top < current) {
+                    target = top;
+                } else if (top + height > current + viewport) {
+                    target = height > viewport ? top : top + height - viewport;
+                } else {
+                    return;
+                }
+                dockScroll.smoothScrollTo(0, Math.max(0, target));
+            }
+        });
     }
 
     private void closeTab(String key) {
@@ -2470,7 +2496,12 @@ public class SidebarService extends Service {
         wrap.addView(hint);
 
         MaxScroll sv = new MaxScroll(this);
+        sv.setVerticalFadingEdgeEnabled(true);
+        sv.setFadingEdgeLength(dp(24));
+        sv.setFillViewport(false);
         LinearLayout list = Ui.col(this);
+        list.setPadding(0, 0, 0, dp(Ui.SPACE_8));
+        list.setClipToPadding(false);
         notesList = list;
         sv.addView(list, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -3815,7 +3846,11 @@ public class SidebarService extends Service {
 
         sv.addView(list, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        sv.setMaxHeight(tabScrollMax());
+        // Fit the whole card inside the dock: the header, hint and both
+        // buttons stay put and only the tool list scrolls. Before this the
+        // card outgrew the dock, so the title could be clipped away and a
+        // row could end halfway under the buttons.
+        sv.setMaxHeight(Math.max(dp(160), dockMaxHeight() - dp(200)));
         wrap.addView(sv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -3849,12 +3884,12 @@ public class SidebarService extends Service {
 
         LinearLayout row = Ui.row(this);
         row.setBackground(Ui.inner(ITEM_BG_SOFT, this));
-        row.setMinimumHeight(dp(56));
-        row.setPadding(dp(Ui.SPACE_12), dp(Ui.SPACE_8),
-                dp(Ui.SPACE_8), dp(Ui.SPACE_8));
+        row.setMinimumHeight(Math.max(dp(48), Theme.touch(this) - dp(4)));
+        row.setPadding(dp(Ui.SPACE_12), dp(Ui.SPACE_4),
+                dp(Ui.SPACE_8), dp(Ui.SPACE_4));
         LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rowLp.topMargin = dp(Ui.SPACE_4);
+        rowLp.topMargin = dp(2);
         row.setLayoutParams(rowLp);
 
         final TextView name = Ui.text(this, label, Ui.TEXT_BODY, on ? Ui.TEXT : Ui.MUTED, false);
