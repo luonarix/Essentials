@@ -30,7 +30,7 @@ public class TimerTileService extends TileService {
     public void onClick() {
         super.onClick();
         TimerStore.startMinutes(this, 0, MINUTES);
-        Toast.makeText(this, "Đã hẹn giờ " + MINUTES + " phút", Toast.LENGTH_SHORT).show();
+        Notify.show(this, "Đã hẹn giờ " + MINUTES + " phút");
         if (SidebarService.running()) SidebarService.refreshTimers();
         if (Settings.canDrawOverlays(this)) {
             Side.setOn(this, true);

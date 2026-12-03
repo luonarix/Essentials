@@ -30,8 +30,7 @@ public class CaffeineTileService extends TileService {
         boolean next = !Side.caffeineOn(this);
         Side.setCaffeineOn(this, next);
         if (next) {            if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "Cần quyền hiển thị trên ứng dụng khác",
-                        Toast.LENGTH_SHORT).show();
+                Notify.show(this, "Cần quyền hiển thị trên ứng dụng khác");
                 openApp();
                 return;
             }

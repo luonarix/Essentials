@@ -41,6 +41,14 @@ final class Theme {
 
     static boolean NIGHT = true;
 
+    /** Per-group accents: blue, green, amber, teal, purple, red. */
+    static int GROUP_BLUE = 0xFF6E9BFF;
+    static int GROUP_GREEN = 0xFF6FE3A1;
+    static int GROUP_AMBER = 0xFFFFC069;
+    static int GROUP_TEAL = 0xFF4FD1C5;
+    static int GROUP_PURPLE = 0xFFC39BFF;
+    static int GROUP_RED = 0xFFFF8FA3;
+
     /** New preference file; the old app preferences are never touched. */
     static final String PREF = "essentials_ui";
     static final String KEY_DYNAMIC_ACCENT = "dynamic_accent";
@@ -60,6 +68,10 @@ final class Theme {
     static final int RADIUS_INNER = 16;
     /** Any large value: GradientDrawable clamps it to half the shorter side. */
     static final int RADIUS_PILL = 999;
+
+    /** Dock tab column width range, in dp. */
+    static final int TAB_MIN_WIDTH = 180;
+    static final int TAB_MAX_WIDTH = 304;
 
     /** Type scale, in sp. */
     static final float TEXT_CAPTION = 12f;
@@ -144,6 +156,14 @@ final class Theme {
         }
 
         MUTED = ensureContrast(MUTED, SURFACE_HI, 4.5f);
+        // Group accents keep at least 3:1 against the card they sit on and
+        // 4.5:1 when the same colour is used for a section title.
+        GROUP_BLUE = ensureContrast(NIGHT ? 0xFF6E9BFF : 0xFF2456B8, SURFACE, 3.2f);
+        GROUP_GREEN = ensureContrast(NIGHT ? 0xFF6FE3A1 : 0xFF1E7A4C, SURFACE, 3.2f);
+        GROUP_AMBER = ensureContrast(NIGHT ? 0xFFFFC069 : 0xFF8A5300, SURFACE, 3.2f);
+        GROUP_TEAL = ensureContrast(NIGHT ? 0xFF4FD1C5 : 0xFF0F6B63, SURFACE, 3.2f);
+        GROUP_PURPLE = ensureContrast(NIGHT ? 0xFFC39BFF : 0xFF6B3FA0, SURFACE, 3.2f);
+        GROUP_RED = ensureContrast(NIGHT ? 0xFFFF8FA3 : 0xFFA3243B, SURFACE, 3.2f);
         ACCENT_SOFT = mix(ACCENT, SURFACE, NIGHT ? 0.18f : 0.12f);
         TONAL = mix(ACCENT, SURFACE, NIGHT ? 0.10f : 0.07f);
         OUTLINE = mix(TEXT, SURFACE, NIGHT ? 0.12f : 0.16f);
@@ -280,6 +300,28 @@ final class Theme {
     }
 
     // ------------------------------------------------------------ colour math
+
+    /** Accent colour for a tool group, falling back to the main accent. */
+    static int groupColor(String group) {
+        if (group == null) return ACCENT;
+        if ("Chụp & ghi".equals(group)) return GROUP_BLUE;
+        if ("Âm thanh".equals(group)) return GROUP_GREEN;
+        if ("Màn hình".equals(group)) return GROUP_AMBER;
+        if ("Hẹn giờ & đếm".equals(group)) return GROUP_TEAL;
+        if ("Văn bản & mã".equals(group)) return GROUP_PURPLE;
+        if ("Nâng cao".equals(group)) return GROUP_RED;
+        return ACCENT;
+    }
+
+    /** Light tonal wash behind a group icon. */
+    static int groupSoft(int color) {
+        return mix(color, SURFACE, NIGHT ? 0.80f : 0.87f);
+    }
+
+    /** The group colour adjusted for text on the page background. */
+    static int groupInk(String group) {
+        return ensureContrast(groupColor(group), BG, 4.5f);
+    }
 
     /** Minimum touch size in px, floored to 44dp of the original density. */
     static int touch(Context c) {

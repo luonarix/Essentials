@@ -427,6 +427,6 @@ public class NotesActivity extends ScaledActivity {
     }
 
     private void toast(String s) {
-        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+        Notify.show(this, s);
     }
 }

@@ -175,8 +175,7 @@ public class SearchActivity extends ScaledActivity {
 
     private void openTool(String id) {
         if (!Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, "Cấp quyền \"Hiển thị trên ứng dụng khác\" rồi thử lại",
-                    Toast.LENGTH_SHORT).show();
+            Notify.show(this, "Cấp quyền \"Hiển thị trên ứng dụng khác\" rồi thử lại");
             try {
                 startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:" + getPackageName())));

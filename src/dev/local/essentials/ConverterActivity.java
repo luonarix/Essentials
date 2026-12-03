@@ -60,6 +60,10 @@ public class ConverterActivity extends ScaledActivity {
         header.addView(Ui.text(this, "Quy đổi", Ui.TEXT_HERO, Ui.TEXT, true));
         root.addView(header);
 
+        View topSpace = new View(this);
+        root.addView(topSpace, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.7f));
+
         catSpinner = spinner(CATS);
         LinearLayout.LayoutParams cp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
                 Ui.dp(this, 50));
@@ -111,9 +115,17 @@ public class ConverterActivity extends ScaledActivity {
                 toSpinner.setSelection(a);
             }
         });
+        View midSpace = new View(this);
+        root.addView(midSpace, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        int swapMin = Math.max(Ui.dp(this, 52), Theme.touch(this));
+        swap.setMinHeight(swapMin);
         LinearLayout.LayoutParams swp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        swp.topMargin = Ui.dp(this, Ui.SPACE_8);
+                swapMin);
+        swp.leftMargin = Ui.dp(this, Ui.SPACE_16);
+        swp.rightMargin = Ui.dp(this, Ui.SPACE_16);
+        swp.bottomMargin = Ui.dp(this, Ui.SPACE_24);
         root.addView(swap, swp);
 
         input.addTextChangedListener(new TextWatcher() {

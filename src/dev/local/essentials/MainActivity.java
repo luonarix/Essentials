@@ -201,7 +201,7 @@ public class MainActivity extends ScaledActivity {
 
     private LinearLayout buildSearchBar() {
         LinearLayout bar = Ui.row(this);
-        bar.setBackground(Theme.pill(this, Theme.SURFACE));
+        bar.setBackground(Theme.pill(this, Theme.SURFACE_HIGHEST));
         bar.setMinimumHeight(Theme.dp(this, 56));
         int pad = Theme.dp(this, Theme.SPACE_16);
         bar.setPadding(pad, Theme.dp(this, Theme.SPACE_8), pad,
@@ -239,14 +239,16 @@ public class MainActivity extends ScaledActivity {
 
     private View buildSideCard() {
         LinearLayout card = Ui.col(this);
-        card.setBackground(Theme.card(this));
+        card.setBackground(Theme.bg(Theme.ACCENT, this, Theme.RADIUS_CARD));
         int pad = Theme.dp(this, Theme.SPACE_16);
         card.setPadding(pad, pad, pad, pad);
 
         LinearLayout top = Ui.row(this);
         LinearLayout text = Ui.col(this);
-        text.addView(Ui.text(this, "Thanh bên nổi", Theme.TEXT_TITLE, Theme.TEXT, true));
-        sideStatus = Ui.text(this, "", Theme.TEXT_CAPTION, Theme.MUTED, false);
+        text.addView(Ui.text(this, "Thanh bên nổi", Theme.TEXT_TITLE,
+                Theme.ON_ACCENT, true));
+        sideStatus = Ui.text(this, "", Theme.TEXT_CAPTION,
+                Theme.mix(Theme.ON_ACCENT, Theme.ACCENT, 0.78f), false);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sp.topMargin = Theme.dp(this, Theme.SPACE_4);
@@ -256,13 +258,15 @@ public class MainActivity extends ScaledActivity {
 
         sideSwitch = new Kit.SwitchView(this);
         sideSwitch.setLabel("Thanh bên nổi");
+        sideSwitch.setColors(Theme.mix(Theme.ON_ACCENT, Theme.ACCENT, 0.32f),
+                Theme.ON_ACCENT);
         top.addView(sideSwitch, new LinearLayout.LayoutParams(
-                Theme.dp(this, 56), Theme.touch(this)));
+                Math.max(Theme.dp(this, 56), Theme.touch(this)), Theme.touch(this)));
         card.addView(top);
 
         TextView counts = Ui.text(this,
                 Modules.enabledCount(this) + " công cụ đang bật", Theme.TEXT_CAPTION,
-                Theme.MUTED, false);
+                Theme.mix(Theme.ON_ACCENT, Theme.ACCENT, 0.78f), false);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cp.topMargin = Theme.dp(this, Theme.SPACE_8);
@@ -395,7 +399,7 @@ public class MainActivity extends ScaledActivity {
             count++;
             final String id = ids[i];
             LinearLayout row = Kit.listRow(this, Modules.iconFor(id), Side.labelOf(id),
-                    null, null);
+                    Side.descOf(id), null, Theme.groupColor(name));
             row.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     openTool(id);
@@ -409,10 +413,19 @@ public class MainActivity extends ScaledActivity {
         head.setMinimumHeight(Theme.touch(this));
         head.setPadding(Theme.dp(this, Theme.SPACE_8), 0,
                 Theme.dp(this, Theme.SPACE_8), 0);
-        head.addView(Ui.text(this, name, Theme.TEXT_BODY, Theme.TEXT, true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        FrameLayout dot = new FrameLayout(this);
+        dot.setBackground(Theme.bg(Theme.groupSoft(Theme.groupColor(name)), this,
+                Theme.RADIUS_PILL));
+        int ds = Theme.dp(this, 10);
+        head.addView(dot, new LinearLayout.LayoutParams(ds, ds));
+        TextView groupTitle = Ui.text(this, name, Theme.TEXT_BODY,
+                Theme.groupInk(name), true);
+        LinearLayout.LayoutParams gtp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        gtp.leftMargin = Theme.dp(this, Theme.SPACE_8);
+        head.addView(groupTitle, gtp);
         final TextView chevron = Ui.text(this, "\u203A", Theme.TEXT_TITLE,
-                Theme.MUTED, false);
+                Theme.groupInk(name), false);
         chevron.setRotation(90f);
         head.addView(chevron);
         final int total = count;
@@ -529,6 +542,6 @@ public class MainActivity extends ScaledActivity {
     }
 
     private void toast(String s) {
-        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+        Notify.show(this, s);
     }
 }

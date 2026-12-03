@@ -42,7 +42,12 @@ final class Kit {
     // ------------------------------------------------------------ structural
 
     static TextView sectionTitle(Context c, String text) {
-        TextView t = Ui.text(c, text, Theme.TEXT_CAPTION, Theme.MUTED, true);
+        return sectionTitle(c, text, Theme.MUTED);
+    }
+
+    /** Section title tinted with its tool group colour. */
+    static TextView sectionTitle(Context c, String text, int color) {
+        TextView t = Ui.text(c, text, Theme.TEXT_CAPTION, color, true);
         t.setLetterSpacing(0.12f);
         t.setAllCaps(true);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
@@ -189,6 +194,12 @@ final class Kit {
 
     static LinearLayout listRow(Context c, int iconRes, String title, String desc,
                                 View action) {
+        return listRow(c, iconRes, title, desc, action, Theme.ACCENT);
+    }
+
+    /** List row with a circular icon badge tinted by its tool group. */
+    static LinearLayout listRow(Context c, int iconRes, String title, String desc,
+                                View action, int badgeColor) {
         LinearLayout row = Ui.row(c);
         row.setMinimumHeight(Math.max(Theme.dp(c, 56), Theme.touch(c)));
         row.setPadding(Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8),
@@ -196,16 +207,16 @@ final class Kit {
         row.setBackground(Theme.inner(c));
 
         FrameLayout box = new FrameLayout(c);
-        box.setBackground(Theme.bg(Theme.ACCENT_SOFT, c, Theme.RADIUS_INNER));
+        box.setBackground(Theme.bg(Theme.groupSoft(badgeColor), c, Theme.RADIUS_PILL));
         if (iconRes != 0) {
             ImageView icon = new ImageView(c);
             icon.setImageResource(iconRes);
-            icon.setColorFilter(Theme.ACCENT);
-            int s = Theme.dp(c, Theme.SPACE_24);
+            icon.setColorFilter(badgeColor);
+            int s = Theme.dp(c, 22);
             box.addView(icon, new FrameLayout.LayoutParams(s, s, Gravity.CENTER));
         }
         row.addView(box, new LinearLayout.LayoutParams(
-                Theme.dp(c, 44), Theme.dp(c, 44)));
+                Theme.dp(c, 40), Theme.dp(c, 40)));
 
         LinearLayout text = Ui.col(c);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
@@ -485,6 +496,8 @@ final class Kit {
         private final Paint glyph = new Paint(Paint.ANTI_ALIAS_FLAG);
         private boolean checked;
         private float fraction;
+        private int onColor = Theme.ACCENT;
+        private int offColor = Theme.SURFACE_HIGHEST;
         private android.animation.ValueAnimator anim;
         private OnChecked listener;
         private String label = "";
@@ -514,6 +527,13 @@ final class Kit {
 
         void setOnChecked(OnChecked cb) {
             listener = cb;
+        }
+
+        /** Track colours for switches placed on a filled surface. */
+        void setColors(int off, int on) {
+            offColor = off;
+            onColor = on;
+            invalidate();
         }
 
         boolean isChecked() {
@@ -568,8 +588,8 @@ final class Kit {
             float top = (h - trackH) / 2f;
             track.set(left, top, left + trackW, top + trackH);
 
-            int off = Theme.SURFACE_HIGHEST;
-            int on = Theme.ACCENT;
+            int off = offColor;
+            int on = onColor;
             int color = blend(off, on, fraction);
             paint.setColor(color);
             canvas.drawRoundRect(track, trackH / 2f, trackH / 2f, paint);

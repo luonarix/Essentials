@@ -89,10 +89,11 @@ public class DevToolsActivity extends ScaledActivity {
         actions.addView(Kit.primaryButton(this, "Xuất báo cáo", new View.OnClickListener() {
             public void onClick(View v) {
                 String path = FrameMeter.export();
-                Toast.makeText(DevToolsActivity.this,
-                        path.isEmpty() ? "Không ghi được tệp"
-                                : "Đã ghi " + path,
-                        Toast.LENGTH_LONG).show();
+                if (path.isEmpty()) {
+                    Notify.show(DevToolsActivity.this, "Không ghi được tệp");
+                } else {
+                    Notify.longShow(DevToolsActivity.this, "Đã ghi " + path);
+                }
             }
         }), ap);
 

@@ -38,6 +38,33 @@ final class Side {
             "Menu đầy đủ"
     };
 
+    /** One line of help for each builtin tool, in the same order as BUILTIN. */
+    static final String[] DESCS = {
+            "Bật tắt đèn flash nhanh", "Ghi chú nhanh trên toàn màn hình",
+            "Bấm giờ và ghi lap", "Độ dài, khối lượng, nhiệt độ",
+            "Chụp toàn màn hình hoặc chọn vùng", "Chỉnh âm lượng và chuông",
+            "CPU, FPS, RAM và nhiệt độ", "Chuông, rung hoặc im lặng",
+            "Giữ màn hình luôn sáng", "Soi màu và lấy mã Hex",
+            "Khoá cảm ứng toàn màn hình", "Thước đo và lưới chia",
+            "Bộ đếm nhiều ô", "Lịch sử clipboard và mẫu",
+            "Phủ màn hình đen", "Tạo mã QR offline",
+            "Tâm ngắm trên mọi ứng dụng", "Bốn hẹn giờ song song",
+            "Khoá độ sáng màn hình", "Khoá xoay màn hình",
+            "Bật chế độ không làm phiền", "Tự động chạm một điểm",
+            "Tạo mật khẩu mạnh", "Cảnh báo ngưỡng pin",
+            "Ghim ảnh tham chiếu nổi", "Sửa thanh bên",
+            "Tờ giấy nháp nổi", "Mở menu công cụ"
+    };
+
+    /** Short description for a tool id, or an empty string. */
+    static String descOf(String id) {
+        for (int i = 0; i < BUILTIN.length; i++) {
+            if (BUILTIN[i].equals(id)) return DESCS[i];
+        }
+        return "";
+    }
+
+
     /** Tool groups used by the home screen and search, in display order. */
     static final String[] GROUP_NAMES = {
             "Chụp & ghi", "Âm thanh", "Màn hình", "Hẹn giờ & đếm",

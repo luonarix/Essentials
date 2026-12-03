@@ -508,7 +508,7 @@ public class SidebarService extends Service {
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
             else c.startService(i);
         } catch (Exception e) {
-            Toast.makeText(c, "Không mở được thanh bên", Toast.LENGTH_SHORT).show();
+            Notify.show(c, "Không mở được thanh bên");
         }
     }
 
@@ -526,7 +526,7 @@ public class SidebarService extends Service {
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
             else c.startService(i);
         } catch (Exception e) {
-            Toast.makeText(c, "Không mở được thanh bên", Toast.LENGTH_SHORT).show();
+            Notify.show(c, "Không mở được thanh bên");
         }
     }
 
@@ -991,7 +991,8 @@ public class SidebarService extends Service {
 
         dockTabs = Ui.col(this);
         MaxScroll scroll = new MaxScroll(this);
-        scroll.setMaxHeight(Math.max(dp(120), screenH() - dp(48)));
+        scroll.setMaxHeight(Math.max(dp(160),
+                Math.min(tabScrollMax(), Math.round(screenH() * 0.60f))));
         scroll.setFillViewport(false);
         scroll.addView(dockTabs, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1093,8 +1094,12 @@ public class SidebarService extends Service {
         panelCard = fresh;
     }
 
+    /** Fixed tab column width, clamped to what the screen can host. */
     private int dockTabWidth() {
-        return Math.max(dp(132), Math.min(dp(312), screenW() - dp(228)));
+        int fit = screenW() - dp(PANEL_INSET_DP) - dp(EDGE_INSET_DP) - dp(10)
+                - dp(MENU_CELL_DP) - dp(24);
+        return Math.max(dp(Theme.TAB_MIN_WIDTH),
+                Math.min(dp(Theme.TAB_MAX_WIDTH), Math.max(dp(Theme.TAB_MIN_WIDTH), fit)));
     }
 
     private static boolean insideView(View v, float x, float y) {
@@ -1582,6 +1587,21 @@ public class SidebarService extends Service {
             Ui.press(b, 0.86f);
         }
 
+        String toolId = tabButtonId(buildingTab);
+        if (toolId == null && TAB_NOTEDETAIL.equals(buildingTab)) toolId = "#notes";
+        if (toolId != null) {
+            int group = Theme.groupColor(Side.groupOf(toolId));
+            FrameLayout badge = new FrameLayout(this);
+            badge.setBackground(Ui.bg(Theme.groupSoft(group), this, Ui.RADIUS_PILL));
+            ImageView bi = new ImageView(this);
+            bi.setImageResource(Modules.iconFor(toolId));
+            bi.setColorFilter(group);
+            badge.addView(bi, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(36), dp(36));
+            blp.rightMargin = dp(8);
+            row.addView(badge, blp);
+        }
+
         TextView t = Ui.text(this, title, Ui.TEXT_TITLE, Ui.TEXT, true);
         t.setMaxLines(2);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -2060,7 +2080,9 @@ public class SidebarService extends Service {
             paintToggle(id, toggleOn(id), false);
             return box;
         }
-        return iconButton(iconRes, Side.labelOf(id), click, ITEM_BG_SOFT);
+        int group = Theme.groupColor(Side.groupOf(id));
+        return iconButton(iconRes, Side.labelOf(id), click,
+                Theme.groupSoft(group), group);
     }
 
     private boolean statefulToggle(String id) {
@@ -3907,9 +3929,14 @@ public class SidebarService extends Service {
     // ------------------------------------------------------------ widgets
 
     private View iconButton(int iconRes, String label, View.OnClickListener click, int bgColor) {
+        return iconButton(iconRes, label, click, bgColor, Ui.ACCENT);
+    }
+
+    private View iconButton(int iconRes, String label, View.OnClickListener click,
+                            int bgColor, int tint) {
         ImageView iv = new ImageView(this);
         iv.setImageResource(iconRes);
-        iv.setColorFilter(Ui.ACCENT);
+        iv.setColorFilter(tint);
         return iconButton(iv, label, click, bgColor);
     }
 
@@ -7142,6 +7169,6 @@ public class SidebarService extends Service {
     }
 
     private void toast(String s) {
-        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+        Notify.show(this, s);
     }
 }
