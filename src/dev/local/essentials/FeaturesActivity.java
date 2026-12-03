@@ -77,7 +77,12 @@ public class FeaturesActivity extends ScaledActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(sv, Ui.fill(1f));
 
-        body.addView(appearanceCard());
+        try {
+            body.addView(appearanceCard());
+        } catch (Throwable t) {
+            // A vendor widget must never take the whole switchboard down.
+            android.util.Log.w("Essentials", "appearance card skipped", t);
+        }
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ap.topMargin = Theme.dp(this, Theme.SPACE_12);
@@ -134,7 +139,13 @@ public class FeaturesActivity extends ScaledActivity {
         body.addView(list, lp);
 
         setContentView(root);
-        render();
+        try {
+            render();
+        } catch (Throwable t) {
+            android.util.Log.w("Essentials", "tool list failed", t);
+            list.addView(Kit.emptyState(this, R.drawable.ic_quick,
+                    "Không tải được danh sách", "Thử mở lại màn hình này"));
+        }
     }
 
     /** Theme + dynamic colour controls. */
@@ -323,7 +334,9 @@ public class FeaturesActivity extends ScaledActivity {
         card.setPadding(Theme.dp(this, Theme.SPACE_8), Theme.dp(this, Theme.SPACE_8),
                 Theme.dp(this, Theme.SPACE_8), Theme.dp(this, Theme.SPACE_8));
         for (int i = 0; i < items.size(); i++) {
-            card.addView(moduleRow(items.get(i)), i == 0 ? null : rowLp());
+            LinearLayout.LayoutParams mp = rowLp();
+            if (i == 0) mp.topMargin = 0;
+            card.addView(moduleRow(items.get(i)), mp);
         }
         list.addView(card);
     }
@@ -339,18 +352,20 @@ public class FeaturesActivity extends ScaledActivity {
         final boolean on = Modules.enabled(this, item.id);
         final boolean pin = Modules.pinned(this, item.id);
 
+        final int group = Theme.groupColor(Side.groupOf(item.id));
         LinearLayout row = Ui.row(this);
-        row.setBackground(Theme.inner(this));
+        row.setBackground(Ui.bg(Theme.SURFACE_HI, Theme.groupOutline(group),
+                this, Theme.RADIUS_INNER, 1f));
         row.setMinimumHeight(Theme.dp(this, 64));
         row.setPadding(Theme.dp(this, Theme.SPACE_8), Theme.dp(this, Theme.SPACE_8),
                 Theme.dp(this, Theme.SPACE_8), Theme.dp(this, Theme.SPACE_8));
 
         LinearLayout box = Ui.col(this);
-        box.setBackground(Theme.bg(Theme.ACCENT_SOFT, this, Theme.RADIUS_INNER));
+        box.setBackground(Theme.bg(Theme.groupSoft(group), this, Theme.RADIUS_INNER));
         box.setGravity(Gravity.CENTER);
         ImageView icon = new ImageView(this);
         icon.setImageResource(item.icon);
-        icon.setColorFilter(on ? Theme.ACCENT : Theme.MUTED);
+        icon.setColorFilter(on ? group : Theme.MUTED);
         int s = Theme.dp(this, Theme.SPACE_24);
         box.addView(icon, new LinearLayout.LayoutParams(s, s));
         row.addView(box, new LinearLayout.LayoutParams(

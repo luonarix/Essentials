@@ -413,8 +413,7 @@ public class MainActivity extends ScaledActivity {
         head.setPadding(Theme.dp(this, Theme.SPACE_8), 0,
                 Theme.dp(this, Theme.SPACE_8), 0);
         FrameLayout dot = new FrameLayout(this);
-        dot.setBackground(Theme.bg(Theme.groupSoft(Theme.groupColor(name)), this,
-                Theme.RADIUS_PILL));
+        dot.setBackground(Theme.bg(Theme.groupColor(name), this, Theme.RADIUS_PILL));
         int ds = Theme.dp(this, 10);
         head.addView(dot, new LinearLayout.LayoutParams(ds, ds));
         TextView groupTitle = Ui.text(this, name, Theme.TEXT_BODY,

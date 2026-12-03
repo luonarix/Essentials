@@ -32,7 +32,13 @@ final class UiScale {
     }
 
     static float user(Context c) {
-        float v = prefs(c).getFloat(KEY, DEFAULT);
+        float v;
+        try {
+            v = prefs(c).getFloat(KEY, DEFAULT);
+        } catch (ClassCastException e) {
+            // A restored backup may have stored the slider as another type.
+            v = DEFAULT;
+        }
         return clamp(v, MIN, MAX);
     }
 

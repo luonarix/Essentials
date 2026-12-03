@@ -365,8 +365,9 @@ public class SidebarService extends Service {
     /** Recomputes every overlay colour from the current Ui palette. */
     private void applyPalette() {
         Ui.apply(this);
-        GLASS = Ui.SURFACE;
-        GLASS_HANDLE = Ui.SURFACE_HI;
+        // Background-only translucency: text and icons stay fully opaque.
+        GLASS = Theme.withAlpha(Ui.SURFACE, Theme.PANEL_ALPHA);
+        GLASS_HANDLE = Theme.withAlpha(Ui.SURFACE_HI, Theme.PANEL_ALPHA);
         ITEM_BG = Ui.mix(Ui.TEXT, Ui.SURFACE, Ui.isNight() ? 0.10f : 0.06f);
         ITEM_BG_SOFT = Ui.mix(Ui.TEXT, Ui.SURFACE, Ui.isNight() ? 0.06f : 0.04f);
         TOGGLE_GREEN = Ui.GOOD;
@@ -1086,7 +1087,6 @@ public class SidebarService extends Service {
                 | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT);
         panelParams.gravity = Gravity.TOP | Gravity.START;
-        panelParams.alpha = Theme.PANEL_ALPHA;
         Ui.blurBehind(this, panelParams);
         try {
             wm.addView(root, panelParams);
@@ -1214,7 +1214,6 @@ public class SidebarService extends Service {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
                 TYPE, flags, PixelFormat.TRANSLUCENT);
         panelParams.gravity = Gravity.TOP | Gravity.START;
-        panelParams.alpha = Theme.PANEL_ALPHA;
         if (focusable) {
             panelParams.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                     | WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE;
@@ -1401,6 +1400,15 @@ public class SidebarService extends Service {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.bottomMargin = dp(8);
+        // A hairline frame in the tab's own tool colour keeps every card
+        // recognisable now that its fill is only 80% opaque.
+        String tabTool = tabButtonId(key);
+        if (tabTool == null && TAB_NOTEDETAIL.equals(key)) tabTool = "#notes";
+        if (tabTool != null) {
+            int tabGroup = Theme.groupColor(Side.groupOf(tabTool));
+            card.setBackground(Ui.bg(GLASS, Theme.groupOutline(tabGroup), this,
+                    Ui.RADIUS_CARD, 1f));
+        }
         card.setAlpha(0f);
         card.setTranslationX(dp(-22));
         card.setScaleX(0.96f);
@@ -1722,6 +1730,7 @@ public class SidebarService extends Service {
         }
 
         LinearLayout card = glassCard();
+        card.setBackground(Ui.bg(GLASS, Theme.OUTLINE, this, Ui.RADIUS_CARD, 1f));
         card.setPadding(dp(8), dp(8), dp(8), dp(8));
 
         LinearLayout column = Ui.col(this);
@@ -4004,18 +4013,24 @@ public class SidebarService extends Service {
         ImageView iv = new ImageView(this);
         iv.setImageResource(iconRes);
         iv.setColorFilter(tint);
-        return iconButton(iv, label, click, bgColor);
+        return iconButton(iv, label, click, bgColor, tint);
     }
 
     private View iconButton(Drawable icon, String label, View.OnClickListener click, int bgColor) {
         ImageView iv = new ImageView(this);
         iv.setImageDrawable(icon);
-        return iconButton(iv, label, click, bgColor);
+        return iconButton(iv, label, click, bgColor, Ui.ACCENT);
     }
 
     private View iconButton(ImageView iv, String label, View.OnClickListener click, int bgColor) {
+        return iconButton(iv, label, click, bgColor, Ui.ACCENT);
+    }
+
+    private View iconButton(ImageView iv, String label, View.OnClickListener click,
+                            int bgColor, int outline) {
         FrameLayout box = new FrameLayout(this);
-        box.setBackground(Ui.inner(bgColor, this));
+        box.setBackground(Ui.bg(bgColor, Theme.groupOutline(outline), this,
+                Ui.RADIUS_INNER, 1f));
         box.addView(iv, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
         box.setContentDescription(label);
         box.setOnClickListener(click);

@@ -69,8 +69,8 @@ final class Theme {
     /** Any large value: GradientDrawable clamps it to half the shorter side. */
     static final int RADIUS_PILL = 999;
 
-    /** Overall opacity of the floating sidebar and its tool tabs. */
-    static float PANEL_ALPHA = 0.8f;
+    /** Background-only opacity of the floating sidebar and its tool tabs. */
+    static final float PANEL_ALPHA = 0.8f;
 
     /** Dock tab column width range, in dp. */
     static final int TAB_MIN_WIDTH = 180;
@@ -280,9 +280,11 @@ final class Theme {
         return d;
     }
 
-    /** Large tonal card: opaque, 28dp corners, no frame. */
+    /** Large tonal card: opaque fill with a hairline frame. */
     static GradientDrawable card(Context c) {
-        return bg(SURFACE, c, RADIUS_CARD);
+        GradientDrawable d = bg(SURFACE, c, RADIUS_CARD);
+        d.setStroke(Math.max(1, dp(c, 1f)), OUTLINE);
+        return d;
     }
 
     static GradientDrawable card(Context c, int color) {
@@ -316,9 +318,20 @@ final class Theme {
         return ACCENT;
     }
 
-    /** Light tonal wash behind a group icon. */
+    /** Light tonal wash behind a group icon: mostly the card surface. */
     static int groupSoft(int color) {
-        return mix(color, SURFACE, NIGHT ? 0.90f : 0.94f);
+        return mix(color, SURFACE, NIGHT ? 0.18f : 0.12f);
+    }
+
+    /** Thin frame around a tool card, derived from its group colour. */
+    static int groupOutline(int color) {
+        return mix(color, SURFACE, NIGHT ? 0.46f : 0.38f);
+    }
+
+    /** Same colour with a new alpha, used for background-only translucency. */
+    static int withAlpha(int color, float alpha) {
+        int a = Math.round(Math.max(0f, Math.min(1f, alpha)) * 255f);
+        return (color & 0x00FFFFFF) | (a << 24);
     }
 
     /** The group colour adjusted for text on the page background. */

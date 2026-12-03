@@ -93,8 +93,13 @@ final class Side {
     private Side() {}
 
     static List<String> items(Context c) {
-        String raw = c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-                .getString(KEY_ITEMS, null);
+        String raw;
+        try {
+            raw = c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+                    .getString(KEY_ITEMS, null);
+        } catch (ClassCastException e) {
+            raw = null;
+        }
         if (raw == null) {
             return new ArrayList<>(Arrays.asList("#torch", "#notes",
                     "#timer", "#convert", "#shot", "#volume", "#hud",

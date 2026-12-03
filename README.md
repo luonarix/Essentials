@@ -135,10 +135,20 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 
 ### Bản 1.5.0
 
+- **Sửa các lối vào ở màn hình chính**: thanh tìm kiếm, *Quản lý công cụ*,
+  *Tính năng & dữ liệu*, *Quyền hệ thống* và *Giấy phép & bản quyền* mở đúng
+  màn hình thay vì không phản hồi. Trung tâm tính năng không còn dừng ứng dụng
+  khi một widget của hãng không nhận màu.
+- **Nền công cụ nhẹ và viền mỏng**: ô công cụ, thẻ trong thanh bên và từng hàng
+  tính năng dùng nền tông rất nhạt, thêm khung 1px lấy từ chính màu nhóm của
+  công cụ đó; chấm nhóm và icon vẫn giữ màu đậm để nhận diện.
+- **Thanh bên trong hơn, chữ vẫn đặc**: nền menu và các tab công cụ dùng độ mờ
+  80%, chỉ phần nền trong suốt; chữ, icon và nút bấm vẫn hiển thị đầy đủ.
+- **Tab giữ nguyên vị trí cuộn**: mở tab không còn tự lướt xuống đáy cột.
 - **Giao diện "Tonal Surfaces"**: toàn bộ màn hình và thanh bên dùng chung một
-  lớp token (màu, cỡ chữ, khoảng cách, bo góc, thời lượng). Bỏ khung accent 1dp
-  và kính mờ 85%, thay bằng các lớp nền đặc theo tông; thẻ bo 28dp, phần tử con
-  16dp, nút chính dạng viên, nút phụ nền tông. Sáng/tối theo cài đặt hệ thống;
+  lớp token (màu, cỡ chữ, khoảng cách, bo góc, thời lượng). Các lớp nền đặc
+  theo tông với khung 1px; thẻ bo 28dp, phần tử con 16dp, nút chính dạng viên,
+  nút phụ nền tông. Sáng/tối theo cài đặt hệ thống;
   từ Android 12 có thể lấy màu nhấn theo hình nền qua công tắc **Màu theo hình
   nền** trong *Tính năng & dữ liệu*. Dock và tab đổi sang thẻ có tay nắm, danh
   sách công cụ xếp nhóm gọn và thanh tìm kiếm luôn ghim ở đầu trang chính.

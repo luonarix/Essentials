@@ -204,7 +204,8 @@ final class Kit {
         row.setMinimumHeight(Math.max(Theme.dp(c, 56), Theme.touch(c)));
         row.setPadding(Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8),
                 Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8));
-        row.setBackground(Theme.inner(c));
+        row.setBackground(Ui.bg(Theme.SURFACE_HI, Theme.groupOutline(badgeColor),
+                c, Theme.RADIUS_INNER, 1f));
 
         FrameLayout box = new FrameLayout(c);
         box.setBackground(Theme.bg(Theme.groupSoft(badgeColor), c, Theme.RADIUS_PILL));
@@ -248,7 +249,8 @@ final class Kit {
         row.setMinimumHeight(Math.max(Theme.dp(c, 56), Theme.touch(c)));
         row.setPadding(Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8),
                 Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8));
-        row.setBackground(Theme.inner(c));
+        row.setBackground(Ui.bg(Theme.SURFACE_HI, Theme.groupOutline(Theme.ACCENT),
+                c, Theme.RADIUS_INNER, 1f));
 
         FrameLayout box = new FrameLayout(c);
         box.setBackground(Theme.bg(Theme.ACCENT_SOFT, c, Theme.RADIUS_INNER));
@@ -322,9 +324,15 @@ final class Kit {
         final SeekBar bar = new SeekBar(c);
         bar.setMax(Math.max(1, max - min));
         bar.setProgress(clamp(value - min, 0, max - min));
-        bar.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
-        bar.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE_HIGHEST));
-        bar.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
+        // Some vendor SeekBar drawables ship with empty layers; tinting them
+        // can throw before the slider is ever shown. A plain slider is better
+        // than a crash on those builds.
+        try {
+            bar.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
+            bar.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE_HIGHEST));
+            bar.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
+        } catch (Throwable ignored) {
+        }
         bar.setMinimumHeight(Theme.touch(c));
         bar.setContentDescription(label);
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
