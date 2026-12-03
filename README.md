@@ -13,7 +13,7 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 
 - **Tác giả:** Nguyễn Nhật Minh Hoàng
 - **Nền tảng:** Android 7.0 (API 24) trở lên
-- **Phiên bản:** 1.5.0 — 27 công cụ, đánh số lại từ dòng 9.x (bản 10.0 cũ nay là 1.0.0)
+- **Phiên bản:** 1.5.1 — 27 công cụ, đánh số lại từ dòng 9.x (bản 10.0 cũ nay là 1.0.0)
 
 ---
 
@@ -133,18 +133,26 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
   trong lúc chọn, ảnh giữ đúng tỉ lệ (không còn bị xẹp), và vùng lưu khớp chính
   xác với khung đang nhìn.
 
-### Bản 1.5.0
+### Bản 1.5.1
 
 - **Sửa các lối vào ở màn hình chính**: thanh tìm kiếm, *Quản lý công cụ*,
   *Tính năng & dữ liệu*, *Quyền hệ thống* và *Giấy phép & bản quyền* mở đúng
-  màn hình thay vì không phản hồi. Trung tâm tính năng không còn dừng ứng dụng
-  khi một widget của hãng không nhận màu.
+  màn hình thay vì không phản hồi.
+- **Trung tâm tính năng ổn định hơn**: không còn dừng ứng dụng khi một widget
+  của hãng không nhận màu; danh sách công cụ vẫn hiện kể cả khi thanh điều
+  chỉnh cỡ giao diện gặp lỗi, và các giá trị cũ trong bản sao lưu được đọc an
+  toàn.
 - **Nền công cụ nhẹ và viền mỏng**: ô công cụ, thẻ trong thanh bên và từng hàng
   tính năng dùng nền tông rất nhạt, thêm khung 1px lấy từ chính màu nhóm của
   công cụ đó; chấm nhóm và icon vẫn giữ màu đậm để nhận diện.
 - **Thanh bên trong hơn, chữ vẫn đặc**: nền menu và các tab công cụ dùng độ mờ
   80%, chỉ phần nền trong suốt; chữ, icon và nút bấm vẫn hiển thị đầy đủ.
 - **Tab giữ nguyên vị trí cuộn**: mở tab không còn tự lướt xuống đáy cột.
+- **Tab Sửa thanh bên gọn hơn**: tiêu đề, dòng gợi ý và hai nút luôn đứng yên,
+  chỉ danh sách công cụ cuộn bên trong; hàng không còn bị cắt ngang dưới nút.
+
+### Bản 1.5.0
+
 - **Giao diện "Tonal Surfaces"**: toàn bộ màn hình và thanh bên dùng chung một
   lớp token (màu, cỡ chữ, khoảng cách, bo góc, thời lượng). Các lớp nền đặc
   theo tông với khung 1px; thẻ bo 28dp, phần tử con 16dp, nút chính dạng viên,
