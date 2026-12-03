@@ -125,7 +125,7 @@ public class MainActivity extends ScaledActivity {
 
         TextView manage = Kit.tonalButton(this, "Quản lý công cụ", new View.OnClickListener() {
             public void onClick(View v) {
-                open(FeaturesActivity.class);
+                go(FeaturesActivity.class);
             }
         });
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(
@@ -142,7 +142,7 @@ public class MainActivity extends ScaledActivity {
                 "Tính năng & dữ liệu", "Bật tắt công cụ, sao lưu, khôi phục", null);
         features.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                open(FeaturesActivity.class);
+                go(FeaturesActivity.class);
             }
         });
         Ui.press(features, 0.98f);
@@ -151,7 +151,7 @@ public class MainActivity extends ScaledActivity {
                 "Kiểm tra quyền và cấp trước khi cần", null);
         perms.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                open(PermissionsActivity.class);
+                go(PermissionsActivity.class);
             }
         });
         Ui.press(perms, 0.98f);
@@ -172,7 +172,7 @@ public class MainActivity extends ScaledActivity {
         licence.setMinHeight(Theme.touch(this));
         licence.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                open(AboutActivity.class);
+                go(AboutActivity.class);
             }
         });
         Ui.press(licence);
@@ -224,7 +224,7 @@ public class MainActivity extends ScaledActivity {
 
         bar.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                open(SearchActivity.class);
+                go(SearchActivity.class);
             }
         });
         bar.setClickable(true);
@@ -530,6 +530,11 @@ public class MainActivity extends ScaledActivity {
                 startActivity(new Intent(MainActivity.this, c));
             }
         };
+    }
+
+    /** Opens a screen directly; the listener form above is for row builders. */
+    private void go(Class<?> c) {
+        startActivity(new Intent(this, c));
     }
 
     private void launch(Intent i) {

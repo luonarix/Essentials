@@ -69,6 +69,9 @@ final class Theme {
     /** Any large value: GradientDrawable clamps it to half the shorter side. */
     static final int RADIUS_PILL = 999;
 
+    /** Overall opacity of the floating sidebar and its tool tabs. */
+    static float PANEL_ALPHA = 0.8f;
+
     /** Dock tab column width range, in dp. */
     static final int TAB_MIN_WIDTH = 180;
     static final int TAB_MAX_WIDTH = 304;
@@ -315,7 +318,7 @@ final class Theme {
 
     /** Light tonal wash behind a group icon. */
     static int groupSoft(int color) {
-        return mix(color, SURFACE, NIGHT ? 0.80f : 0.87f);
+        return mix(color, SURFACE, NIGHT ? 0.90f : 0.94f);
     }
 
     /** The group colour adjusted for text on the page background. */

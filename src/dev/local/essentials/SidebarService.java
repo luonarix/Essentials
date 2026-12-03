@@ -1086,6 +1086,7 @@ public class SidebarService extends Service {
                 | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT);
         panelParams.gravity = Gravity.TOP | Gravity.START;
+        panelParams.alpha = Theme.PANEL_ALPHA;
         Ui.blurBehind(this, panelParams);
         try {
             wm.addView(root, panelParams);
@@ -1213,6 +1214,7 @@ public class SidebarService extends Service {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
                 TYPE, flags, PixelFormat.TRANSLUCENT);
         panelParams.gravity = Gravity.TOP | Gravity.START;
+        panelParams.alpha = Theme.PANEL_ALPHA;
         if (focusable) {
             panelParams.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                     | WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE;
@@ -1425,16 +1427,8 @@ public class SidebarService extends Service {
         // Tabs with text fields need a focusable window before the first tap,
         // otherwise the IME never appears inside the overlay.
         setDockFocusable(needsKeyboard());
-
-        // Newest tab is appended at the bottom; bring it into view.
-        card.post(new Runnable() {
-            public void run() {
-                if (dockScroll == null || dockTabs == null) return;
-                int y = Math.max(0, dockTabs.getHeight() - dockScroll.getHeight());
-                dockScroll.smoothScrollTo(0, y);
-            }
-        });
-
+        // The column keeps its current scroll position: opening a tab must not
+        // yank the whole dock down to the newest card's bottom edge.
     }
 
     private void closeTab(String key) {
