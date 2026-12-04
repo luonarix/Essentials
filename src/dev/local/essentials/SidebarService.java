@@ -193,6 +193,7 @@ public class SidebarService extends Service {
     private LinearLayout editorDragRow;
     private int editorDragFrom = -1;
     private int editorDragTo = -1;
+    private int editorDragScrollStart;
     private float editorDragDownRaw;
 
     private static final String TAB_NOTES = "notes";
@@ -4128,6 +4129,7 @@ public class SidebarService extends Service {
         editorDragFrom = editorRows.indexOf(row);
         editorDragTo = editorDragFrom;
         editorDragDownRaw = rawY;
+        editorDragScrollStart = editorScroll != null ? editorScroll.getScrollY() : 0;
         if (editorDragFrom < 0) return;
         row.setElevation(dp(8));
         row.setScaleX(1.03f);
@@ -4144,7 +4146,9 @@ public class SidebarService extends Service {
         row.requestDisallowInterceptTouchEvent(true);
         autoScrollEditor(rawY);
 
-        float center = row.getTop() + row.getHeight() / 2f + dy;
+        int scrolled = editorScroll != null
+                ? editorScroll.getScrollY() - editorDragScrollStart : 0;
+        float center = row.getTop() + row.getHeight() / 2f + dy + scrolled;
         int to = editorDragFrom;
         if (center < row.getTop() + row.getHeight() / 2f) {
             for (int i = editorDragFrom - 1; i >= 0; i--) {
@@ -4260,10 +4264,12 @@ public class SidebarService extends Service {
     private void flipEditorRows(final Map<View, Integer> before) {
         if (editorList == null) return;
         final LinearLayout list = editorList;
-        list.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            public void onLayoutChange(View v, int l, int t, int r, int b,
-                    int ol, int ot, int or, int ob) {
-                list.removeOnLayoutChangeListener(this);
+        final ViewTreeObserver vto = list.getViewTreeObserver();
+        vto.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            public void onGlobalLayout() {
+                if (!vto.isAlive()) return;
+                vto.removeOnGlobalLayoutListener(this);
+                if (editorList != list) return;
                 for (int i = 0; i < list.getChildCount(); i++) {
                     View child = list.getChildAt(i);
                     Integer old = before.get(child);
