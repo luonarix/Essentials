@@ -148,8 +148,14 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 - **Thanh bên trong hơn, chữ vẫn đặc**: nền menu và các tab công cụ dùng độ mờ
   80%, chỉ phần nền trong suốt; chữ, icon và nút bấm vẫn hiển thị đầy đủ.
 - **Tab giữ nguyên vị trí cuộn**: mở tab không còn tự lướt xuống đáy cột.
-- **Tab Sửa thanh bên gọn hơn**: tiêu đề, dòng gợi ý và hai nút luôn đứng yên,
-  chỉ danh sách công cụ cuộn bên trong; hàng không còn bị cắt ngang dưới nút.
+- **Tab Sửa thanh bên**: chạm cả hàng để bật/tắt, không cần nhắm đúng công tắc;
+  kéo tay cầm ≡ để đổi thứ tự, hàng đang kéo nổi lên và các hàng khác trượt
+  nhường chỗ, tự cuộn khi tới mép. Thứ tự lưu riêng cho cả mục đang tắt nên bật
+  lại là về đúng chỗ; thanh menu bên cập nhật ngay, không đóng/mở lại tab.
+  Mục bị ẩn trong *Tính năng & dữ liệu* hiện mờ kèm chú thích và khoá công tắc.
+  Công tắc tắt dùng núm xám không dấu, dễ phân biệt với trạng thái không xác
+  định. Tiêu đề, dòng gợi ý và hai nút luôn nằm trong khung, chỉ danh sách cuộn;
+  khung không còn tụt lên dưới thanh trạng thái.
 
 ### Bản 1.5.0
 

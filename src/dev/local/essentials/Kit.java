@@ -606,18 +606,18 @@ final class Kit {
             float cx = track.left + thumbR + Theme.dp(getContext(), 3)
                     + (trackW - trackH) * fraction;
             float cy = track.centerY();
-            paint.setColor(Theme.betterTextOn(color));
+            // Off is a quiet grey knob with no mark; on is a bright knob with
+            // a tick. The old white "minus" read like a disabled control.
+            int thumbColor = blend(Theme.MUTED, Theme.betterTextOn(on), fraction);
+            paint.setColor(thumbColor);
             canvas.drawCircle(cx, cy, thumbR, paint);
 
-            // Non-colour state cue: a tick when on, a dash when off.
-            glyph.setColor(color);
-            glyph.setStrokeWidth(Theme.dp(getContext(), 2));
-            float g = thumbR * 0.55f;
-            if (checked) {
+            if (fraction > 0.5f) {
+                glyph.setColor(color);
+                glyph.setStrokeWidth(Theme.dp(getContext(), 2));
+                float g = thumbR * 0.55f;
                 canvas.drawLine(cx - g, cy, cx - g * 0.15f, cy + g * 0.7f, glyph);
                 canvas.drawLine(cx - g * 0.15f, cy + g * 0.7f, cx + g, cy - g * 0.6f, glyph);
-            } else {
-                canvas.drawLine(cx - g, cy, cx + g, cy, glyph);
             }
         }
 
