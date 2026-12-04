@@ -154,8 +154,10 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
   lại là về đúng chỗ; thanh menu bên cập nhật ngay, không đóng/mở lại tab.
   Mục bị ẩn trong *Tính năng & dữ liệu* hiện mờ kèm chú thích và khoá công tắc.
   Công tắc tắt dùng núm xám không dấu, dễ phân biệt với trạng thái không xác
-  định. Tiêu đề, dòng gợi ý và hai nút luôn nằm trong khung, chỉ danh sách cuộn;
-  khung không còn tụt lên dưới thanh trạng thái.
+  định. Tiêu đề, dòng gợi ý và hai nút luôn nằm trong khung; danh sách công cụ
+  là một khung cuộn riêng có viền, cuộn danh sách không kéo theo cột tab bên
+  ngoài (chỉ vùng tiêu đề/khung ngoài mới cuộn cột tab). Khung không còn tụt
+  lên dưới thanh trạng thái.
 
 ### Bản 1.5.0
 

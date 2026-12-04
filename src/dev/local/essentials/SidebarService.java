@@ -1705,6 +1705,7 @@ public class SidebarService extends Service {
     private class MaxScroll extends ScrollView {
         private int maxHeight = Integer.MAX_VALUE;
         private float lastTouchY;
+        private boolean lockParent;
 
         MaxScroll(Context c) {
             super(c);
@@ -1716,11 +1717,26 @@ public class SidebarService extends Service {
         }
 
         /**
+         * When true this list owns the whole gesture: the outer dock never
+         * scrolls, even at the top or bottom edge. Used by the editor so its
+         * list cannot drag the tab column along with it.
+         */
+        void setLockParent(boolean lock) {
+            lockParent = lock;
+        }
+
+        /**
          * While this list can still scroll in the direction of the finger,
          * keep the gesture here; otherwise the outer dock scroll takes over
          * and the whole card slides instead.
          */
         private void trackNestedScroll(MotionEvent e) {
+            if (lockParent) {
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    requestDisallowInterceptTouchEvent(true);
+                }
+                return;
+            }
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     lastTouchY = e.getY();
@@ -3963,6 +3979,13 @@ public class SidebarService extends Service {
         editorScroll.setFadingEdgeLength(dp(24));
         editorScroll.setFillViewport(false);
         editorScroll.setClipChildren(false);
+        // Its own frame makes the two scroll zones obvious: the outer card
+        // (title, hint, buttons) and this framed tool list.
+        editorScroll.setBackground(Ui.bg(0x00000000, Theme.OUTLINE, this,
+                Ui.RADIUS_INNER, 1f));
+        editorScroll.setPadding(dp(6), dp(6), dp(6), dp(6));
+        // The list never scrolls the tab column, not even at its edges.
+        editorScroll.setLockParent(true);
         editorScroll.addView(editorList, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         // The real height is fitted to the dock in addTab(), after the tab
