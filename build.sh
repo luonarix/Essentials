@@ -15,10 +15,12 @@ rm -rf build
 mkdir -p build/res build/classes build/dex build/gen keys
 
 # Naming rule: major release -> Essentials_v<major>.0.apk, small patch -> Essentials_v<major>.<patch>.apk
-VERSION_NAME="1.5.0"
-VERSION_CODE=45
-OUTDIR=/storage/emulated/0/Download/Essentials
-APKNAME="Essentials_v${VERSION_NAME}.apk"
+# Override VERSION_NAME / VERSION_CODE / APKNAME from the environment for a
+# throwaway build without touching the release numbers.
+VERSION_NAME="${VERSION_NAME:-1.5.1}"
+VERSION_CODE="${VERSION_CODE:-55}"
+OUTDIR="${OUTDIR:-/storage/emulated/0/Download/Essentials}"
+APKNAME="${APKNAME:-Essentials_v${VERSION_NAME}.apk}"
 
 echo "[1/6] compile resources"
 "$TOOLS/aapt2" compile --dir res -o build/res.zip

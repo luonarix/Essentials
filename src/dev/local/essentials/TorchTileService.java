@@ -8,9 +8,15 @@ import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
+import android.content.Context;
 
 /** Quick Settings tile mirroring the sidebar torch button. */
 public class TorchTileService extends TileService {
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(UiScale.wrap(base));
+    }
 
     @Override
     public void onStartListening() {

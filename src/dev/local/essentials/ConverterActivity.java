@@ -17,7 +17,7 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
-public class ConverterActivity extends Activity {
+public class ConverterActivity extends ScaledActivity {
 
     private static final String[] CATS = {"Độ dài", "Khối lượng", "Nhiệt độ"};
 
@@ -59,6 +59,10 @@ public class ConverterActivity extends Activity {
         Ui.press(back, 0.88f);
         header.addView(Ui.text(this, "Quy đổi", Ui.TEXT_HERO, Ui.TEXT, true));
         root.addView(header);
+
+        View topSpace = new View(this);
+        root.addView(topSpace, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.7f));
 
         catSpinner = spinner(CATS);
         LinearLayout.LayoutParams cp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -111,9 +115,17 @@ public class ConverterActivity extends Activity {
                 toSpinner.setSelection(a);
             }
         });
+        View midSpace = new View(this);
+        root.addView(midSpace, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        int swapMin = Math.max(Ui.dp(this, 52), Theme.touch(this));
+        swap.setMinHeight(swapMin);
         LinearLayout.LayoutParams swp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        swp.topMargin = Ui.dp(this, Ui.SPACE_8);
+                swapMin);
+        swp.leftMargin = Ui.dp(this, Ui.SPACE_16);
+        swp.rightMargin = Ui.dp(this, Ui.SPACE_16);
+        swp.bottomMargin = Ui.dp(this, Ui.SPACE_24);
         root.addView(swap, swp);
 
         input.addTextChangedListener(new TextWatcher() {
@@ -144,10 +156,7 @@ public class ConverterActivity extends Activity {
         Ui.ripple(catSpinner);
         Ui.ripple(fromSpinner);
         Ui.ripple(toSpinner);
-        Ui.rise(header, 20, 200);
-        Ui.rise(catSpinner, 70, 240);
-        Ui.rise(card, 110, 260);
-        Ui.rise(swap, 160, 240);
+        // Every element is already in place on the first frame.
         Ui.press(swap, 0.94f);
         loadUnits();
     }

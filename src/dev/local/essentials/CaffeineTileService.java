@@ -8,9 +8,15 @@ import android.provider.Settings;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 import android.widget.Toast;
+import android.content.Context;
 
 /** Quick Settings tile for the keep-screen-on switch. */
 public class CaffeineTileService extends TileService {
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(UiScale.wrap(base));
+    }
 
     @Override
     public void onStartListening() {
@@ -24,8 +30,7 @@ public class CaffeineTileService extends TileService {
         boolean next = !Side.caffeineOn(this);
         Side.setCaffeineOn(this, next);
         if (next) {            if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "Cần quyền hiển thị trên ứng dụng khác",
-                        Toast.LENGTH_SHORT).show();
+                Notify.show(this, "Cần quyền hiển thị trên ứng dụng khác");
                 openApp();
                 return;
             }

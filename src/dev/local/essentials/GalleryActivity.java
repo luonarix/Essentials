@@ -14,7 +14,7 @@ import android.widget.TextView;
  * screen to open it. Shows every Kit component in the current theme, with a
  * light/dark preview switch for screenshots.
  */
-public class GalleryActivity extends Activity {
+public class GalleryActivity extends ScaledActivity {
 
     private LinearLayout body;
     private boolean previewNight;
@@ -163,6 +163,5 @@ public class GalleryActivity extends Activity {
         body.addView(swatches);
 
         setContentView(root);
-        Ui.stagger(body, 20, 18);
     }
 }

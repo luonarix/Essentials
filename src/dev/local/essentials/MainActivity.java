@@ -23,7 +23,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ScaledActivity {
 
     private static final int REQ_CAMERA = 42;
     private static final int REQ_NOTIF = 43;
@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
 
         TextView manage = Kit.tonalButton(this, "Quản lý công cụ", new View.OnClickListener() {
             public void onClick(View v) {
-                open(FeaturesActivity.class);
+                go(FeaturesActivity.class);
             }
         });
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(
@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
                 "Tính năng & dữ liệu", "Bật tắt công cụ, sao lưu, khôi phục", null);
         features.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                open(FeaturesActivity.class);
+                go(FeaturesActivity.class);
             }
         });
         Ui.press(features, 0.98f);
@@ -151,7 +151,7 @@ public class MainActivity extends Activity {
                 "Kiểm tra quyền và cấp trước khi cần", null);
         perms.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                open(PermissionsActivity.class);
+                go(PermissionsActivity.class);
             }
         });
         Ui.press(perms, 0.98f);
@@ -169,10 +169,10 @@ public class MainActivity extends Activity {
         TextView licence = Ui.text(this, "Giấy phép & bản quyền \u203A",
                 Theme.TEXT_CAPTION, Theme.ACCENT, true);
         licence.setGravity(Gravity.CENTER_HORIZONTAL);
-        licence.setMinHeight(Theme.dp(this, Theme.TOUCH_MIN));
+        licence.setMinHeight(Theme.touch(this));
         licence.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                open(AboutActivity.class);
+                go(AboutActivity.class);
             }
         });
         Ui.press(licence);
@@ -180,7 +180,6 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         Shortcuts.sync(this);
-        Ui.stagger(body, 30, 22);
     }
 
     @Override
@@ -201,7 +200,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout buildSearchBar() {
         LinearLayout bar = Ui.row(this);
-        bar.setBackground(Theme.pill(this, Theme.SURFACE));
+        bar.setBackground(Theme.pill(this, Theme.SURFACE_HIGHEST));
         bar.setMinimumHeight(Theme.dp(this, 56));
         int pad = Theme.dp(this, Theme.SPACE_16);
         bar.setPadding(pad, Theme.dp(this, Theme.SPACE_8), pad,
@@ -225,7 +224,7 @@ public class MainActivity extends Activity {
 
         bar.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                open(SearchActivity.class);
+                go(SearchActivity.class);
             }
         });
         bar.setClickable(true);
@@ -239,14 +238,16 @@ public class MainActivity extends Activity {
 
     private View buildSideCard() {
         LinearLayout card = Ui.col(this);
-        card.setBackground(Theme.card(this));
+        card.setBackground(Theme.bg(Theme.ACCENT, this, Theme.RADIUS_CARD));
         int pad = Theme.dp(this, Theme.SPACE_16);
         card.setPadding(pad, pad, pad, pad);
 
         LinearLayout top = Ui.row(this);
         LinearLayout text = Ui.col(this);
-        text.addView(Ui.text(this, "Thanh bên nổi", Theme.TEXT_TITLE, Theme.TEXT, true));
-        sideStatus = Ui.text(this, "", Theme.TEXT_CAPTION, Theme.MUTED, false);
+        text.addView(Ui.text(this, "Thanh bên nổi", Theme.TEXT_TITLE,
+                Theme.ON_ACCENT, true));
+        sideStatus = Ui.text(this, "", Theme.TEXT_CAPTION,
+                Theme.mix(Theme.ON_ACCENT, Theme.ACCENT, 0.78f), false);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sp.topMargin = Theme.dp(this, Theme.SPACE_4);
@@ -256,13 +257,15 @@ public class MainActivity extends Activity {
 
         sideSwitch = new Kit.SwitchView(this);
         sideSwitch.setLabel("Thanh bên nổi");
+        sideSwitch.setColors(Theme.mix(Theme.ON_ACCENT, Theme.ACCENT, 0.32f),
+                Theme.ON_ACCENT);
         top.addView(sideSwitch, new LinearLayout.LayoutParams(
-                Theme.dp(this, 56), Theme.dp(this, Theme.TOUCH_MIN)));
+                Math.max(Theme.dp(this, 56), Theme.touch(this)), Theme.touch(this)));
         card.addView(top);
 
         TextView counts = Ui.text(this,
                 Modules.enabledCount(this) + " công cụ đang bật", Theme.TEXT_CAPTION,
-                Theme.MUTED, false);
+                Theme.mix(Theme.ON_ACCENT, Theme.ACCENT, 0.78f), false);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cp.topMargin = Theme.dp(this, Theme.SPACE_8);
@@ -395,7 +398,7 @@ public class MainActivity extends Activity {
             count++;
             final String id = ids[i];
             LinearLayout row = Kit.listRow(this, Modules.iconFor(id), Side.labelOf(id),
-                    null, null);
+                    Side.descOf(id), null, Theme.groupColor(name));
             row.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     openTool(id);
@@ -406,13 +409,21 @@ public class MainActivity extends Activity {
         }
 
         LinearLayout head = Ui.row(this);
-        head.setMinimumHeight(Theme.dp(this, Theme.TOUCH_MIN));
+        head.setMinimumHeight(Theme.touch(this));
         head.setPadding(Theme.dp(this, Theme.SPACE_8), 0,
                 Theme.dp(this, Theme.SPACE_8), 0);
-        head.addView(Ui.text(this, name, Theme.TEXT_BODY, Theme.TEXT, true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        FrameLayout dot = new FrameLayout(this);
+        dot.setBackground(Theme.bg(Theme.groupColor(name), this, Theme.RADIUS_PILL));
+        int ds = Theme.dp(this, 10);
+        head.addView(dot, new LinearLayout.LayoutParams(ds, ds));
+        TextView groupTitle = Ui.text(this, name, Theme.TEXT_BODY,
+                Theme.groupInk(name), true);
+        LinearLayout.LayoutParams gtp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        gtp.leftMargin = Theme.dp(this, Theme.SPACE_8);
+        head.addView(groupTitle, gtp);
         final TextView chevron = Ui.text(this, "\u203A", Theme.TEXT_TITLE,
-                Theme.MUTED, false);
+                Theme.groupInk(name), false);
         chevron.setRotation(90f);
         head.addView(chevron);
         final int total = count;
@@ -520,6 +531,11 @@ public class MainActivity extends Activity {
         };
     }
 
+    /** Opens a screen directly; the listener form above is for row builders. */
+    private void go(Class<?> c) {
+        startActivity(new Intent(this, c));
+    }
+
     private void launch(Intent i) {
         try {
             startActivity(i);
@@ -529,6 +545,6 @@ public class MainActivity extends Activity {
     }
 
     private void toast(String s) {
-        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+        Notify.show(this, s);
     }
 }

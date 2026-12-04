@@ -79,8 +79,33 @@ final class Modules {
         return c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }
 
+    /**
+     * Reads an id list even if an old build or a restored backup stored it as
+     * a string set, instead of throwing a class-cast exception on start-up.
+     */
+    private static String readString(SharedPreferences p, String key) {
+        try {
+            String s = p.getString(key, null);
+            return s == null ? "" : s;
+        } catch (ClassCastException e) {
+            try {
+                java.util.Set<String> set = p.getStringSet(key, null);
+                if (set == null) return "";
+                StringBuilder sb = new StringBuilder();
+                for (String v : set) {
+                    if (v == null || v.isEmpty()) continue;
+                    if (sb.length() > 0) sb.append(',');
+                    sb.append(v);
+                }
+                return sb.toString();
+            } catch (ClassCastException ignored) {
+                return "";
+            }
+        }
+    }
+
     static List<String> list(Context c, String key) {
-        String raw = prefs(c).getString(key, "");
+        String raw = readString(prefs(c), key);
         List<String> out = new ArrayList<>();
         for (String s : raw.split(",")) {
             String t = s.trim();

@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityEvent;
 
 import java.util.List;
 import java.util.Locale;
+import android.content.Context;
 
 /**
  * Accessibility-only screenshot engine. Android lets an enabled accessibility
@@ -31,6 +32,11 @@ public class ShotService extends AccessibilityService {
 
     static boolean ready() {
         return instance != null;
+    }
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(UiScale.wrap(base));
     }
 
     @Override

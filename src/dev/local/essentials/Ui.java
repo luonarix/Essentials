@@ -247,6 +247,26 @@ final class Ui {
         if (v != null) v.animate().cancel();
     }
 
+    /** Hardware layer only while a transform animation runs. */
+    static void hw(View v) {
+        if (v != null) v.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+    }
+
+    /** Drops the hardware layer once the animation has settled. */
+    static void sw(View v) {
+        if (v != null) v.setLayerType(View.LAYER_TYPE_NONE, null);
+    }
+
+    /** Cancels every running animator under this view, e.g. before detaching. */
+    static void cancelTree(View v) {
+        if (v == null) return;
+        v.animate().cancel();
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) cancelTree(g.getChildAt(i));
+        }
+    }
+
     static void rise(View v, int delay) {
         rise(v, delay, MOTION_SLOW);
     }
@@ -292,7 +312,7 @@ final class Ui {
     }
 
     static void press(View v) {
-        press(v, 0.96f);
+        press(v, 0.97f);
     }
 
     static void press(final View v, final float scale) {
@@ -314,10 +334,12 @@ final class Ui {
                         if (!motion) return false;
                         TouchFade.play(view, e.getX(), e.getY(), Theme.ACCENT);
                         if (scale > 0f) {
+                            // Applied synchronously so the press is visible in
+                            // the very next frame, before any animator ticks.
                             view.animate().cancel();
-                            view.animate().scaleX(scale).scaleY(scale)
-                                    .setDuration(MOTION_FAST)
-                                    .setInterpolator(standard()).start();
+                            hw(view);
+                            view.setScaleX(scale);
+                            view.setScaleY(scale);
                         }
                         break;
                     case MotionEvent.ACTION_UP:
@@ -325,7 +347,13 @@ final class Ui {
                         if (!motion || scale <= 0f) break;
                         view.animate().scaleX(1f).scaleY(1f)
                                 .setDuration(MOTION_BASE)
-                                .setInterpolator(emphasizedDecelerate())
+                                .setInterpolator(Motion.spring(
+                                        Motion.DAMPING_PRESS, MOTION_BASE))
+                                .withEndAction(new Runnable() {
+                                    public void run() {
+                                        sw(view);
+                                    }
+                                })
                                 .start();
                         break;
                     default:
@@ -338,13 +366,20 @@ final class Ui {
 
     static void pop(View v) {
         if (v == null || !motionEnabled(v.getContext())) return;
+        hw(v);
         v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(MOTION_FAST)
                 .setInterpolator(standard())
                 .withEndAction(new Runnable() {
                     public void run() {
                         v.animate().scaleX(1f).scaleY(1f)
                                 .setDuration(MOTION_BASE)
-                                .setInterpolator(emphasizedDecelerate()).start();
+                                .setInterpolator(Motion.spring(
+                                        Motion.DAMPING_SOFT, MOTION_BASE))
+                                .withEndAction(new Runnable() {
+                                    public void run() {
+                                        sw(v);
+                                    }
+                                }).start();
                     }
                 }).start();
     }

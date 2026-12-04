@@ -42,7 +42,12 @@ final class Kit {
     // ------------------------------------------------------------ structural
 
     static TextView sectionTitle(Context c, String text) {
-        TextView t = Ui.text(c, text, Theme.TEXT_CAPTION, Theme.MUTED, true);
+        return sectionTitle(c, text, Theme.MUTED);
+    }
+
+    /** Section title tinted with its tool group colour. */
+    static TextView sectionTitle(Context c, String text, int color) {
+        TextView t = Ui.text(c, text, Theme.TEXT_CAPTION, color, true);
         t.setLetterSpacing(0.12f);
         t.setAllCaps(true);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
@@ -96,7 +101,7 @@ final class Kit {
     static TextView primaryButton(Context c, String text, View.OnClickListener click) {
         TextView t = Ui.text(c, text, Theme.TEXT_BODY, Theme.ON_ACCENT, true);
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        t.setMinHeight(Theme.touch(c));
         t.setPadding(Theme.dp(c, Theme.SPACE_24), Theme.dp(c, Theme.SPACE_8),
                 Theme.dp(c, Theme.SPACE_24), Theme.dp(c, Theme.SPACE_8));
         t.setBackground(Theme.pill(c, Theme.ACCENT));
@@ -108,7 +113,7 @@ final class Kit {
     static TextView tonalButton(Context c, String text, View.OnClickListener click) {
         TextView t = Ui.text(c, text, Theme.TEXT_BODY, Theme.TEXT, true);
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        t.setMinHeight(Theme.touch(c));
         t.setPadding(Theme.dp(c, Theme.SPACE_24), Theme.dp(c, Theme.SPACE_8),
                 Theme.dp(c, Theme.SPACE_24), Theme.dp(c, Theme.SPACE_8));
         t.setBackground(Theme.pill(c, Theme.SURFACE_HIGHEST));
@@ -129,8 +134,8 @@ final class Kit {
     static FrameLayout iconButton(Context c, View glyph, String label,
                                   View.OnClickListener click) {
         FrameLayout box = new FrameLayout(c);
-        box.setMinimumWidth(Theme.dp(c, Theme.TOUCH_MIN));
-        box.setMinimumHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        box.setMinimumWidth(Theme.touch(c));
+        box.setMinimumHeight(Theme.touch(c));
         box.setContentDescription(label);
         box.setClickable(true);
         box.setFocusable(true);
@@ -153,8 +158,8 @@ final class Kit {
     static FrameLayout iconButtonText(Context c, TextView inside, String label,
                                       View.OnClickListener click) {
         FrameLayout box = new FrameLayout(c);
-        box.setMinimumWidth(Theme.dp(c, Theme.TOUCH_MIN));
-        box.setMinimumHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        box.setMinimumWidth(Theme.touch(c));
+        box.setMinimumHeight(Theme.touch(c));
         box.setContentDescription(label);
         box.setClickable(true);
         box.setFocusable(true);
@@ -172,7 +177,7 @@ final class Kit {
         TextView t = Ui.text(c, selected ? "\u2713 " + text : text,
                 Theme.TEXT_CAPTION, selected ? Theme.TEXT : Theme.MUTED, true);
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        t.setMinHeight(Theme.touch(c));
         t.setPadding(Theme.dp(c, Theme.SPACE_16), Theme.dp(c, Theme.SPACE_8),
                 Theme.dp(c, Theme.SPACE_16), Theme.dp(c, Theme.SPACE_8));
         t.setBackground(Theme.pill(c, selected ? Theme.ACCENT_SOFT : Theme.SURFACE_HI));
@@ -189,23 +194,30 @@ final class Kit {
 
     static LinearLayout listRow(Context c, int iconRes, String title, String desc,
                                 View action) {
+        return listRow(c, iconRes, title, desc, action, Theme.ACCENT);
+    }
+
+    /** List row with a circular icon badge tinted by its tool group. */
+    static LinearLayout listRow(Context c, int iconRes, String title, String desc,
+                                View action, int badgeColor) {
         LinearLayout row = Ui.row(c);
-        row.setMinimumHeight(Theme.dp(c, 64));
+        row.setMinimumHeight(Math.max(Theme.dp(c, 56), Theme.touch(c)));
         row.setPadding(Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8),
                 Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8));
-        row.setBackground(Theme.inner(c));
+        row.setBackground(Ui.bg(Theme.SURFACE_HI, Theme.groupOutline(badgeColor),
+                c, Theme.RADIUS_INNER, 1f));
 
         FrameLayout box = new FrameLayout(c);
-        box.setBackground(Theme.bg(Theme.ACCENT_SOFT, c, Theme.RADIUS_INNER));
+        box.setBackground(Theme.bg(Theme.groupSoft(badgeColor), c, Theme.RADIUS_PILL));
         if (iconRes != 0) {
             ImageView icon = new ImageView(c);
             icon.setImageResource(iconRes);
-            icon.setColorFilter(Theme.ACCENT);
-            int s = Theme.dp(c, Theme.SPACE_24);
+            icon.setColorFilter(badgeColor);
+            int s = Theme.dp(c, 22);
             box.addView(icon, new FrameLayout.LayoutParams(s, s, Gravity.CENTER));
         }
         row.addView(box, new LinearLayout.LayoutParams(
-                Theme.dp(c, 44), Theme.dp(c, 44)));
+                Theme.dp(c, 40), Theme.dp(c, 40)));
 
         LinearLayout text = Ui.col(c);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
@@ -234,10 +246,11 @@ final class Kit {
     static LinearLayout toggleRow(Context c, int iconRes, String title, String desc,
                                   boolean checked, OnChecked cb) {
         LinearLayout row = Ui.row(c);
-        row.setMinimumHeight(Theme.dp(c, 64));
+        row.setMinimumHeight(Math.max(Theme.dp(c, 56), Theme.touch(c)));
         row.setPadding(Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8),
                 Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_8));
-        row.setBackground(Theme.inner(c));
+        row.setBackground(Ui.bg(Theme.SURFACE_HI, Theme.groupOutline(Theme.ACCENT),
+                c, Theme.RADIUS_INNER, 1f));
 
         FrameLayout box = new FrameLayout(c);
         box.setBackground(Theme.bg(Theme.ACCENT_SOFT, c, Theme.RADIUS_INNER));
@@ -271,7 +284,7 @@ final class Kit {
         sw.setChecked(checked, false);
         if (cb != null) sw.setOnChecked(cb);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
-                Theme.dp(c, 56), Theme.dp(c, Theme.TOUCH_MIN));
+                Math.max(Theme.dp(c, 56), Theme.touch(c)), Theme.touch(c));
         sp.leftMargin = Theme.dp(c, Theme.SPACE_8);
         row.addView(sw, sp);
         return row;
@@ -295,7 +308,7 @@ final class Kit {
 
         LinearLayout head = Ui.row(c);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
-                Theme.dp(c, Theme.TOUCH_MIN), Theme.dp(c, Theme.TOUCH_MIN));
+                Theme.touch(c), Theme.touch(c));
         TextView name = Ui.text(c, label, Theme.TEXT_BODY, Theme.TEXT, false);
         name.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(name, new LinearLayout.LayoutParams(
@@ -311,10 +324,16 @@ final class Kit {
         final SeekBar bar = new SeekBar(c);
         bar.setMax(Math.max(1, max - min));
         bar.setProgress(clamp(value - min, 0, max - min));
-        bar.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
-        bar.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE_HIGHEST));
-        bar.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
-        bar.setMinimumHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        // Some vendor SeekBar drawables ship with empty layers; tinting them
+        // can throw before the slider is ever shown. A plain slider is better
+        // than a crash on those builds.
+        try {
+            bar.setProgressTintList(ColorStateList.valueOf(Theme.ACCENT));
+            bar.setProgressBackgroundTintList(ColorStateList.valueOf(Theme.SURFACE_HIGHEST));
+            bar.setThumbTintList(ColorStateList.valueOf(Theme.ACCENT));
+        } catch (Throwable ignored) {
+        }
+        bar.setMinimumHeight(Theme.touch(c));
         bar.setContentDescription(label);
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
@@ -338,7 +357,7 @@ final class Kit {
                                 final String suffix, final OnValue cb) {
         final int[] current = {clamp(value, min, max)};
         LinearLayout row = Ui.row(c);
-        row.setMinimumHeight(Theme.dp(c, Theme.TOUCH_MIN));
+        row.setMinimumHeight(Theme.touch(c));
 
         final TextView readout = Ui.text(c, current[0] + (suffix == null ? "" : suffix),
                 Theme.TEXT_TITLE, Theme.TEXT, true);
@@ -393,7 +412,7 @@ final class Kit {
             final TextView t = Ui.text(c, options[i], Theme.TEXT_CAPTION,
                     i == selected ? Theme.TEXT : Theme.MUTED, i == selected);
             t.setGravity(Gravity.CENTER);
-            t.setMinHeight(Theme.dp(c, Theme.TOUCH_MIN));
+            t.setMinHeight(Theme.touch(c));
             t.setPadding(Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_4),
                     Theme.dp(c, Theme.SPACE_8), Theme.dp(c, Theme.SPACE_4));
             t.setBackground(i == selected ? Theme.pill(c, Theme.SURFACE_HIGHEST)
@@ -485,6 +504,8 @@ final class Kit {
         private final Paint glyph = new Paint(Paint.ANTI_ALIAS_FLAG);
         private boolean checked;
         private float fraction;
+        private int onColor = Theme.ACCENT;
+        private int offColor = Theme.SURFACE_HIGHEST;
         private android.animation.ValueAnimator anim;
         private OnChecked listener;
         private String label = "";
@@ -493,8 +514,8 @@ final class Kit {
             super(c);
             setClickable(true);
             setFocusable(true);
-            setMinimumWidth(Theme.dp(c, 56));
-            setMinimumHeight(Theme.dp(c, Theme.TOUCH_MIN));
+            setMinimumWidth(Math.max(Theme.dp(c, 56), Theme.touch(c)));
+            setMinimumHeight(Theme.touch(c));
             paint.setStyle(Paint.Style.FILL);
             glyph.setStyle(Paint.Style.STROKE);
             glyph.setStrokeCap(Paint.Cap.ROUND);
@@ -514,6 +535,13 @@ final class Kit {
 
         void setOnChecked(OnChecked cb) {
             listener = cb;
+        }
+
+        /** Track colours for switches placed on a filled surface. */
+        void setColors(int off, int on) {
+            offColor = off;
+            onColor = on;
+            invalidate();
         }
 
         boolean isChecked() {
@@ -536,7 +564,7 @@ final class Kit {
             }
             anim = android.animation.ValueAnimator.ofFloat(fraction, target);
             anim.setDuration(Theme.MOTION_BASE);
-            anim.setInterpolator(Ui.emphasizedDecelerate());
+            anim.setInterpolator(Motion.spring(Motion.DAMPING_SOFT, Theme.MOTION_BASE));
             anim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
                 public void onAnimationUpdate(android.animation.ValueAnimator a) {
                     fraction = (Float) a.getAnimatedValue();
@@ -568,8 +596,8 @@ final class Kit {
             float top = (h - trackH) / 2f;
             track.set(left, top, left + trackW, top + trackH);
 
-            int off = Theme.SURFACE_HIGHEST;
-            int on = Theme.ACCENT;
+            int off = offColor;
+            int on = onColor;
             int color = blend(off, on, fraction);
             paint.setColor(color);
             canvas.drawRoundRect(track, trackH / 2f, trackH / 2f, paint);
@@ -578,18 +606,18 @@ final class Kit {
             float cx = track.left + thumbR + Theme.dp(getContext(), 3)
                     + (trackW - trackH) * fraction;
             float cy = track.centerY();
-            paint.setColor(Theme.betterTextOn(color));
+            // Off is a quiet grey knob with no mark; on is a bright knob with
+            // a tick. The old white "minus" read like a disabled control.
+            int thumbColor = blend(Theme.MUTED, Theme.betterTextOn(on), fraction);
+            paint.setColor(thumbColor);
             canvas.drawCircle(cx, cy, thumbR, paint);
 
-            // Non-colour state cue: a tick when on, a dash when off.
-            glyph.setColor(color);
-            glyph.setStrokeWidth(Theme.dp(getContext(), 2));
-            float g = thumbR * 0.55f;
-            if (checked) {
+            if (fraction > 0.5f) {
+                glyph.setColor(color);
+                glyph.setStrokeWidth(Theme.dp(getContext(), 2));
+                float g = thumbR * 0.55f;
                 canvas.drawLine(cx - g, cy, cx - g * 0.15f, cy + g * 0.7f, glyph);
                 canvas.drawLine(cx - g * 0.15f, cy + g * 0.7f, cx + g, cy - g * 0.6f, glyph);
-            } else {
-                canvas.drawLine(cx - g, cy, cx + g, cy, glyph);
             }
         }
 

@@ -8,13 +8,14 @@ import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.Locale;
 
-public class StopwatchActivity extends Activity {
+public class StopwatchActivity extends ScaledActivity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long base;
@@ -37,6 +38,7 @@ public class StopwatchActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         Ui.applyWindow(this);
+        FrameMeter.begin(this, "stopwatch_open");
 
         LinearLayout root = Ui.col(this);
         root.setBackgroundColor(Ui.BG);
@@ -59,23 +61,33 @@ public class StopwatchActivity extends Activity {
         header.addView(Ui.text(this, "Bấm giờ", Ui.TEXT_HERO, Ui.TEXT, true));
         root.addView(header);
 
-        display = Ui.text(this, fmt(0), 44f, Ui.TEXT, true);
+        display = Ui.text(this, fmt(0), 40f, Ui.TEXT, true);
         display.setGravity(Gravity.CENTER);
         display.setTypeface(android.graphics.Typeface.MONOSPACE);
         display.setLetterSpacing(0.02f);
-        LinearLayout.LayoutParams dp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        dp.topMargin = Ui.dp(this, 34);
-        root.addView(display, dp);
+        display.setSingleLine(true);
 
         TextView hint = Ui.text(this, "phút : giây . phần trăm giây", Ui.TEXT_CAPTION, Ui.MUTED, false);
         hint.setGravity(Gravity.CENTER);
-        root.addView(hint);
+
+        // The read-out sits a little above centre; the controls stay in the
+        // lower half, within thumb reach, and the lap list fills the rest.
+        LinearLayout stage = Ui.col(this);
+        stage.setGravity(Gravity.CENTER);
+        stage.addView(display, Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        stage.addView(hint);
+        FrameLayout stageBox = new FrameLayout(this);
+        stageBox.addView(stage, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        root.addView(stageBox, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout buttons = Ui.row(this);
         LinearLayout.LayoutParams bp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                Ui.dp(this, 54));
-        bp.topMargin = Ui.dp(this, 36);
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        bp.topMargin = Ui.dp(this, Ui.SPACE_8);
         bp.leftMargin = Ui.dp(this, 18);
         bp.rightMargin = Ui.dp(this, 18);
 
@@ -84,7 +96,9 @@ public class StopwatchActivity extends Activity {
                 toggle();
             }
         });
-        buttons.addView(primary, Ui.lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.4f));
+        int primaryMin = Math.max(Ui.dp(this, 52), Theme.touch(this));
+        primary.setMinHeight(primaryMin);
+        buttons.addView(primary, Ui.lp(0, primaryMin, 1.4f));
         Ui.press(primary);
 
         TextView reset = Kit.tonalButton(this, "Đặt lại", new View.OnClickListener() {
@@ -94,6 +108,7 @@ public class StopwatchActivity extends Activity {
         });
         LinearLayout.LayoutParams rp = Ui.lp(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         rp.leftMargin = Ui.dp(this, 10);
+        reset.setMinHeight(primaryMin);
         buttons.addView(reset, rp);
         Ui.press(reset);
 
@@ -104,9 +119,10 @@ public class StopwatchActivity extends Activity {
                 addLap();
             }
         });
+        lap.setMinHeight(primaryMin);
         LinearLayout.LayoutParams lp = Ui.lp(ViewGroup.LayoutParams.MATCH_PARENT,
-                Ui.dp(this, 46));
-        lp.topMargin = Ui.dp(this, 10);
+                primaryMin);
+        lp.topMargin = Ui.dp(this, Ui.SPACE_8);
         lp.leftMargin = Ui.dp(this, 18);
         lp.rightMargin = Ui.dp(this, 18);
         root.addView(lap, lp);
@@ -117,22 +133,17 @@ public class StopwatchActivity extends Activity {
         laps.setPadding(Ui.dp(this, 18), Ui.dp(this, 14), Ui.dp(this, 18), Ui.dp(this, 24));
         sv.addView(laps, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(sv, Ui.fill(1f));
+        root.addView(sv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.1f));
 
         setContentView(root);
+        root.postDelayed(new Runnable() {
+            public void run() {
+                FrameMeter.end("stopwatch_open");
+            }
+        }, 380);
 
-        // entrance: header, then the time read-out pops in, then the controls
-        Ui.rise(header, 20, 200);
-        display.setScaleX(0.94f);
-        display.setScaleY(0.94f);
-        display.animate().scaleX(1f).scaleY(1f)
-                .setDuration(Ui.motionEnabled(this) ? Ui.MOTION_SLOW : 0)
-                .setInterpolator(Ui.emphasizedDecelerate())
-                .start();
-        Ui.rise(display, 40, 300);
-        Ui.rise(hint, 100, 240);
-        Ui.rise(buttons, 150, 260);
-        Ui.rise(lap, 200, 260);
+        // Content is final on the first frame; only new laps animate in.
     }
 
     private long elapsed() {

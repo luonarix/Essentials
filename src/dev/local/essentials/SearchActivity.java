@@ -25,7 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** One search box for every tool, grouped by category, accents ignored. */
-public class SearchActivity extends Activity {
+public class SearchActivity extends ScaledActivity {
 
     private EditText input;
     private LinearLayout results;
@@ -96,8 +96,6 @@ public class SearchActivity extends Activity {
         root.addView(sv, Ui.fill(1f));
 
         setContentView(root);
-        Ui.rise(header, 20, Theme.MOTION_BASE);
-        Ui.rise(input, 50, Theme.MOTION_BASE);
         render("");
         input.requestFocus();
         input.postDelayed(new Runnable() {
@@ -175,8 +173,7 @@ public class SearchActivity extends Activity {
 
     private void openTool(String id) {
         if (!Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, "Cấp quyền \"Hiển thị trên ứng dụng khác\" rồi thử lại",
-                    Toast.LENGTH_SHORT).show();
+            Notify.show(this, "Cấp quyền \"Hiển thị trên ứng dụng khác\" rồi thử lại");
             try {
                 startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:" + getPackageName())));

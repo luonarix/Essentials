@@ -27,7 +27,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-public class NotesActivity extends Activity {
+public class NotesActivity extends ScaledActivity {
 
     private static final int REQ_EXPORT = 91;
 
@@ -118,7 +118,7 @@ public class NotesActivity extends Activity {
             public void afterTextChanged(Editable s) {}
             public void onTextChanged(CharSequence s, int a, int b, int c) {
                 query = s.toString();
-                filter();
+                filter(false);
             }
         });
 
@@ -139,17 +139,16 @@ public class NotesActivity extends Activity {
         root.addView(sv, Ui.fill(1f));
 
         setContentView(root);
-        Ui.rise(header, 20, 220);
-        reload(true);
+        reload(false);
     }
 
     private void reload(boolean animate) {
         all.clear();
         all.addAll(Notes.load(this));
-        filter();
+        filter(animate);
     }
 
-    private void filter() {
+    private void filter(boolean animate) {
         if (list == null) return;
         items.clear();
         String q = fold(query);
@@ -158,11 +157,11 @@ public class NotesActivity extends Activity {
             if (!q.isEmpty() && !fold(n.text + " " + n.tag).contains(q)) continue;
             items.add(n);
         }
-        render();
+        render(animate);
         renderTags();
     }
 
-    private void render() {
+    private void render(boolean animate) {
         list.removeAllViews();
 
         if (all.isEmpty()) {
@@ -225,7 +224,7 @@ public class NotesActivity extends Activity {
             p.bottomMargin = Ui.dp(this, 10);
             list.addView(row, p);
         }
-        Ui.stagger(list, 40, 20);
+        if (animate) Ui.stagger(list, 40, 20);
     }
 
     private void addEmpty(String message) {
@@ -261,7 +260,7 @@ public class NotesActivity extends Activity {
         TextView chip = Kit.chip(this, label, on, new View.OnClickListener() {
             public void onClick(View v) {
                 tagFilter = value;
-                filter();
+                filter(false);
             }
         });
         LinearLayout.LayoutParams p = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -427,6 +426,6 @@ public class NotesActivity extends Activity {
     }
 
     private void toast(String s) {
-        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+        Notify.show(this, s);
     }
 }

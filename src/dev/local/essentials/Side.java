@@ -12,6 +12,8 @@ final class Side {
 
     static final String PREF = "sidebar";
     static final String KEY_ITEMS = "items";
+    /** Full editor order, including tools that are currently switched off. */
+    static final String KEY_ORDER = "order_all";
     static final String KEY_ON = "on";
     static final String KEY_POS = "pos";
 
@@ -37,6 +39,33 @@ final class Side {
             "Ảnh tham chiếu nổi", "Đổi bên thanh bên", "Bảng nháp ghim",
             "Menu đầy đủ"
     };
+
+    /** One line of help for each builtin tool, in the same order as BUILTIN. */
+    static final String[] DESCS = {
+            "Bật tắt đèn flash nhanh", "Ghi chú nhanh trên toàn màn hình",
+            "Bấm giờ và ghi lap", "Độ dài, khối lượng, nhiệt độ",
+            "Chụp toàn màn hình hoặc chọn vùng", "Chỉnh âm lượng và chuông",
+            "CPU, FPS, RAM và nhiệt độ", "Chuông, rung hoặc im lặng",
+            "Giữ màn hình luôn sáng", "Soi màu và lấy mã Hex",
+            "Khoá cảm ứng toàn màn hình", "Thước đo và lưới chia",
+            "Bộ đếm nhiều ô", "Lịch sử clipboard và mẫu",
+            "Phủ màn hình đen", "Tạo mã QR offline",
+            "Tâm ngắm trên mọi ứng dụng", "Bốn hẹn giờ song song",
+            "Khoá độ sáng màn hình", "Khoá xoay màn hình",
+            "Bật chế độ không làm phiền", "Tự động chạm một điểm",
+            "Tạo mật khẩu mạnh", "Cảnh báo ngưỡng pin",
+            "Ghim ảnh tham chiếu nổi", "Sửa thanh bên",
+            "Tờ giấy nháp nổi", "Mở menu công cụ"
+    };
+
+    /** Short description for a tool id, or an empty string. */
+    static String descOf(String id) {
+        for (int i = 0; i < BUILTIN.length; i++) {
+            if (BUILTIN[i].equals(id)) return DESCS[i];
+        }
+        return "";
+    }
+
 
     /** Tool groups used by the home screen and search, in display order. */
     static final String[] GROUP_NAMES = {
@@ -65,9 +94,9 @@ final class Side {
 
     private Side() {}
 
-    static List<String> items(Context c) {
-        String raw = c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-                .getString(KEY_ITEMS, null);
+    /** The saved switch state, in no particular order of its own. */
+    private static List<String> rawItems(Context c) {
+        String raw = read(c, KEY_ITEMS);
         if (raw == null) {
             return new ArrayList<>(Arrays.asList("#torch", "#notes",
                     "#timer", "#convert", "#shot", "#volume", "#hud",
@@ -84,14 +113,90 @@ final class Side {
         return out;
     }
 
-    static void setItems(Context c, List<String> ids) {
+    /**
+     * Editor order: every tool, switched on or off, in the order the user
+     * arranged. Missing tools are appended and ids that no longer exist are
+     * dropped, so an old save always opens as a complete list.
+     */
+    static List<String> order(Context c) {
+        List<String> active = rawItems(c);
+        List<String> out = new ArrayList<>();
+        String raw = read(c, KEY_ORDER);
+        if (raw != null) {
+            for (String id : raw.split(",")) {
+                id = id.trim();
+                if (id.isEmpty() || !keepId(id) || out.contains(id)) continue;
+                out.add(id);
+            }
+        } else {
+            for (String id : active) {
+                if (keepId(id) && !out.contains(id)) out.add(id);
+            }
+        }
+        for (String id : active) {
+            if (keepId(id) && !out.contains(id)) out.add(id);
+        }
+        for (String id : BUILTIN) {
+            if (!out.contains(id)) out.add(id);
+        }
         StringBuilder sb = new StringBuilder();
-        for (String id : ids) {
+        for (String id : out) {
             if (sb.length() > 0) sb.append(',');
             sb.append(id);
         }
-        c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-                .edit().putString(KEY_ITEMS, sb.toString()).apply();
+        if (raw == null || !sb.toString().equals(raw)) {
+            write(c, KEY_ORDER, out);
+        }
+        return out;
+    }
+
+    /** Tools that are switched on, in editor order. */
+    static List<String> items(Context c) {
+        List<String> active = rawItems(c);
+        List<String> out = new ArrayList<>();
+        for (String id : order(c)) {
+            if (active.contains(id)) out.add(id);
+        }
+        for (String id : active) {
+            if (keepId(id) && !out.contains(id)) out.add(id);
+        }
+        return out;
+    }
+
+    /**
+     * Saves a new active list. Items that are not in {@code ids} keep their
+     * slot in the editor order as switched-off rows, while a reordered list
+     * slides into those slots.
+     */
+    static void setItems(Context c, List<String> ids) {
+        List<String> wanted = new ArrayList<>();
+        for (String id : ids) {
+            if (keepId(id) && !wanted.contains(id)) wanted.add(id);
+        }
+        List<String> old = new ArrayList<>();
+        String raw = read(c, KEY_ORDER);
+        if (raw != null) {
+            for (String id : raw.split(",")) {
+                id = id.trim();
+                if (keepId(id) && !old.contains(id)) old.add(id);
+            }
+        }
+        List<String> next = new ArrayList<>();
+        int w = 0;
+        for (String id : old) {
+            if (wanted.contains(id)) {
+                if (w < wanted.size()) next.add(wanted.get(w++));
+                else next.add(id);
+            } else {
+                next.add(id);
+            }
+        }
+        while (w < wanted.size()) next.add(wanted.get(w++));
+        for (String id : BUILTIN) {
+            if (!next.contains(id)) next.add(id);
+        }
+        write(c, KEY_ORDER, next);
+        write(c, KEY_ITEMS, ids);
     }
 
     static boolean has(Context c, String id) {
@@ -99,10 +204,56 @@ final class Side {
     }
 
     static void toggle(Context c, String id) {
-        List<String> ids = items(c);
-        if (ids.contains(id)) ids.remove(id);
-        else ids.add(id);
-        setItems(c, ids);
+        setEnabled(c, id, !has(c, id));
+    }
+
+    /**
+     * Switches one tool on or off without moving it: a tool that is switched
+     * back on returns at its saved place in the editor.
+     */
+    static void setEnabled(Context c, String id, boolean on) {
+        List<String> active = rawItems(c);
+        if (on) {
+            if (!active.contains(id)) active.add(id);
+        } else {
+            active.remove(id);
+        }
+        write(c, KEY_ITEMS, active);
+        // Read the order only after the active set is saved, so a new id is
+        // appended and an existing id keeps its old slot.
+        if (on) order(c);
+    }
+
+    /** Moves a tool to a new index in the editor order. */
+    static boolean moveInOrder(Context c, String id, int to) {
+        List<String> order = order(c);
+        int from = order.indexOf(id);
+        if (from < 0) return false;
+        to = Math.max(0, Math.min(order.size() - 1, to));
+        if (to == from) return false;
+        order.remove(from);
+        order.add(to, id);
+        write(c, KEY_ORDER, order);
+        return true;
+    }
+
+    private static String read(Context c, String key) {
+        try {
+            return c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+                    .getString(key, null);
+        } catch (ClassCastException e) {
+            return null;
+        }
+    }
+
+    private static void write(Context c, String key, List<String> ids) {
+        StringBuilder sb = new StringBuilder();
+        for (String id : ids) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(id);
+        }
+        c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+                .edit().putString(key, sb.toString()).apply();
     }
 
     /**

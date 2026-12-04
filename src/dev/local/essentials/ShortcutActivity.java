@@ -14,7 +14,7 @@ import android.widget.Toast;
  * Invisible trampoline used by home-screen shortcuts and Quick Settings tiles.
  * It performs one small action and closes immediately, so nothing flashes.
  */
-public class ShortcutActivity extends Activity {
+public class ShortcutActivity extends ScaledActivity {
 
     private static final int REQ_CAMERA = 61;
 
@@ -108,6 +108,6 @@ public class ShortcutActivity extends Activity {
     }
 
     private void toast(String s) {
-        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+        Notify.show(this, s);
     }
 }

@@ -6,7 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 
 /** Transparent helper activity that returns a gallery image to the sidebar. */
-public class RefImageActivity extends Activity {
+public class RefImageActivity extends ScaledActivity {
 
     private static final int PICK = 41;
     private boolean launched;
