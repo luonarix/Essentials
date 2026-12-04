@@ -187,7 +187,7 @@ public class SidebarService extends Service {
 
     // Editor tab: rows, their ids, and the row being dragged.
     private LinearLayout editorList;
-    private MaxScroll editorScroll;
+    private EditorScroll editorScroll;
     private final List<LinearLayout> editorRows = new ArrayList<>();
     private final List<String> editorIds = new ArrayList<>();
     private LinearLayout editorDragRow;
@@ -195,6 +195,7 @@ public class SidebarService extends Service {
     private int editorDragTo = -1;
     private int editorDragScrollStart;
     private float editorDragDownRaw;
+    private boolean editorGesture;
 
     private static final String TAB_NOTES = "notes";
     private static final String TAB_NOTEDETAIL = "notedetail";
@@ -1705,7 +1706,6 @@ public class SidebarService extends Service {
     private class MaxScroll extends ScrollView {
         private int maxHeight = Integer.MAX_VALUE;
         private float lastTouchY;
-        private boolean lockParent;
 
         MaxScroll(Context c) {
             super(c);
@@ -1717,26 +1717,11 @@ public class SidebarService extends Service {
         }
 
         /**
-         * When true this list owns the whole gesture: the outer dock never
-         * scrolls, even at the top or bottom edge. Used by the editor so its
-         * list cannot drag the tab column along with it.
-         */
-        void setLockParent(boolean lock) {
-            lockParent = lock;
-        }
-
-        /**
          * While this list can still scroll in the direction of the finger,
          * keep the gesture here; otherwise the outer dock scroll takes over
          * and the whole card slides instead.
          */
         private void trackNestedScroll(MotionEvent e) {
-            if (lockParent) {
-                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                    requestDisallowInterceptTouchEvent(true);
-                }
-                return;
-            }
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     lastTouchY = e.getY();
@@ -1756,6 +1741,10 @@ public class SidebarService extends Service {
 
         @Override
         public boolean onInterceptTouchEvent(MotionEvent e) {
+            // The dock column must never steal a gesture that began on the
+            // editor list: that list scrolls on its own, including at its
+            // top and bottom edges.
+            if (this == dockScroll && editorOwnsGesture(e)) return false;
             trackNestedScroll(e);
             return super.onInterceptTouchEvent(e);
         }
@@ -1773,6 +1762,95 @@ public class SidebarService extends Service {
                     : Math.min(MeasureSpec.getSize(heightSpec), maxHeight);
             super.onMeasure(widthSpec,
                     MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST));
+        }
+    }
+
+    /**
+     * Small vertical scroller for the editor list. It is a plain child of the
+     * tab card instead of a nested ScrollView, so it always owns its own drag
+     * and can never be swallowed by the outer dock scroll.
+     */
+    private class EditorScroll extends FrameLayout {
+        private int maxHeight = Integer.MAX_VALUE;
+        private float lastY;
+        private final int slop;
+
+        EditorScroll(Context c) {
+            super(c);
+            slop = ViewConfiguration.get(c).getScaledTouchSlop();
+            setClipChildren(true);
+        }
+
+        void setMaxHeight(int h) {
+            maxHeight = h;
+            requestLayout();
+        }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            int h = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED
+                    ? maxHeight
+                    : Math.min(MeasureSpec.getSize(heightSpec), maxHeight);
+            super.onMeasure(widthSpec,
+                    MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST));
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                lastY = e.getY();
+                return false;
+            }
+            if (e.getActionMasked() == MotionEvent.ACTION_MOVE
+                    && Math.abs(e.getY() - lastY) > slop) {
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    lastY = e.getY();
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    float dy = lastY - e.getY();
+                    lastY = e.getY();
+                    scrollStep(dy);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    return true;
+                default:
+                    return super.onTouchEvent(e);
+            }
+        }
+
+        /** Moves the list, clamped to its real content height. */
+        void scrollStep(float dy) {
+            View child = getChildCount() > 0 ? getChildAt(0) : null;
+            if (child == null) return;
+            int range = Math.max(0, child.getHeight()
+                    + getPaddingTop() + getPaddingBottom() - getHeight());
+            int target = clamp(Math.round(getScrollY() + dy), 0, range);
+            scrollTo(0, target);
+        }
+
+        @Override
+        protected int computeVerticalScrollRange() {
+            View child = getChildCount() > 0 ? getChildAt(0) : null;
+            return child == null ? 0 : child.getHeight();
+        }
+
+        @Override
+        protected int computeVerticalScrollOffset() {
+            return getScrollY();
+        }
+
+        @Override
+        protected int computeVerticalScrollExtent() {
+            return getHeight();
         }
     }
 
@@ -3973,20 +4051,14 @@ public class SidebarService extends Service {
             editorIds.add(id);
         }
 
-        editorScroll = new MaxScroll(this);
+        editorScroll = new EditorScroll(this);
         editorScroll.setTag("editor_scroll");
-        editorScroll.setVerticalFadingEdgeEnabled(true);
-        editorScroll.setFadingEdgeLength(dp(24));
-        editorScroll.setFillViewport(false);
-        editorScroll.setClipChildren(false);
         // Its own frame makes the two scroll zones obvious: the outer card
         // (title, hint, buttons) and this framed tool list.
         editorScroll.setBackground(Ui.bg(0x00000000, Theme.OUTLINE, this,
                 Ui.RADIUS_INNER, 1f));
         editorScroll.setPadding(dp(6), dp(6), dp(6), dp(6));
-        // The list never scrolls the tab column, not even at its edges.
-        editorScroll.setLockParent(true);
-        editorScroll.addView(editorList, new ScrollView.LayoutParams(
+        editorScroll.addView(editorList, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         // The real height is fitted to the dock in addTab(), after the tab
         // handle has been inserted and the panel width is known.
@@ -4147,6 +4219,27 @@ public class SidebarService extends Service {
         return row;
     }
 
+    /**
+     * True while a gesture that started inside the framed editor list is
+     * active. The dock column checks this before it tries to scroll, so the
+     * list and the tab column never move together.
+     */
+    private boolean editorOwnsGesture(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            editorGesture = false;
+            if (editorScroll != null && editorScroll.getVisibility() == View.VISIBLE
+                    && editorScroll.getHeight() > 0) {
+                int[] loc = new int[2];
+                editorScroll.getLocationOnScreen(loc);
+                float x = e.getRawX();
+                float y = e.getRawY();
+                editorGesture = x >= loc[0] && x <= loc[0] + editorScroll.getWidth()
+                        && y >= loc[1] && y <= loc[1] + editorScroll.getHeight();
+            }
+        }
+        return editorGesture;
+    }
+
     private void startEditorDrag(LinearLayout row, float rawY) {
         editorDragRow = row;
         editorDragFrom = editorRows.indexOf(row);
@@ -4206,8 +4299,8 @@ public class SidebarService extends Service {
         editorScroll.getLocationOnScreen(loc);
         float y = rawY - loc[1];
         int edge = dp(44);
-        if (y < edge) editorScroll.scrollBy(0, -dp(10));
-        else if (y > editorScroll.getHeight() - edge) editorScroll.scrollBy(0, dp(10));
+        if (y < edge) editorScroll.scrollStep(-dp(10));
+        else if (y > editorScroll.getHeight() - edge) editorScroll.scrollStep(dp(10));
     }
 
     private void endEditorDrag(LinearLayout row, boolean commit) {
@@ -4320,8 +4413,8 @@ public class SidebarService extends Service {
     /** Fits the editor's inner list so header, rows and buttons all fit. */
     private void fitEditorCard(LinearLayout card) {
         View v = card.findViewWithTag("editor_scroll");
-        if (!(v instanceof MaxScroll)) return;
-        MaxScroll ms = (MaxScroll) v;
+        if (!(v instanceof EditorScroll)) return;
+        EditorScroll ms = (EditorScroll) v;
         int width = dockScroll != null && dockScroll.getLayoutParams() != null
                 && dockScroll.getLayoutParams().width > 0
                 ? dockScroll.getLayoutParams().width : dockTabWidth();
