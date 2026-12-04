@@ -1757,11 +1757,23 @@ public class SidebarService extends Service {
 
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
-            int h = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED
-                    ? maxHeight
-                    : Math.min(MeasureSpec.getSize(heightSpec), maxHeight);
-            super.onMeasure(widthSpec,
-                    MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST));
+            int width = getDefaultSize(getSuggestedMinimumWidth(), widthSpec);
+            View child = getChildCount() > 0 ? getChildAt(0) : null;
+            if (child != null && child.getVisibility() != GONE) {
+                // Measure the list at its real height. A normal FrameLayout
+                // would clamp it to the viewport, leaving no scroll range.
+                int cw = Math.max(0, width - getPaddingLeft() - getPaddingRight());
+                child.measure(MeasureSpec.makeMeasureSpec(cw, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            }
+            int childH = child != null && child.getVisibility() != GONE
+                    ? child.getMeasuredHeight() : 0;
+            int content = childH + getPaddingTop() + getPaddingBottom();
+            int avail = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED
+                    ? maxHeight : Math.min(MeasureSpec.getSize(heightSpec), maxHeight);
+            int h = Math.min(content, Math.max(0, avail));
+            h = Math.max(h, getSuggestedMinimumHeight());
+            setMeasuredDimension(width, h);
         }
     }
 
