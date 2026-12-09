@@ -195,7 +195,7 @@ public class SidebarService extends Service {
     private int editorDragTo = -1;
     private int editorDragScrollStart;
     private float editorDragDownRaw;
-    private boolean editorGesture;
+    private boolean innerGesture;
 
     private static final String TAB_NOTES = "notes";
     private static final String TAB_NOTEDETAIL = "notedetail";
@@ -1186,6 +1186,7 @@ public class SidebarService extends Service {
     /** Rebuilds just the menu card, keeping every open tab untouched. */
     private void rebuildDockMenu() {
         if (dockRoot == null || dockMenu == null) return;
+        if (!panelOpen || panelKind != KIND_DOCK) return;
         final int scrollY = dragScroll != null ? dragScroll.getScrollY() : 0;
         ViewGroup.LayoutParams lp = dockMenu.getLayoutParams();
         LinearLayout fresh = buildMenu();
@@ -1193,11 +1194,20 @@ public class SidebarService extends Service {
         dockRoot.addView(fresh, lp);
         dockMenu = fresh;
         panelCard = fresh;
-        if (dragScroll != null) {
-            // Keep the rail exactly where the user left it.
-            dragScroll.post(new Runnable() {
-                public void run() {
-                    if (dragScroll != null) dragScroll.scrollTo(0, scrollY);
+        final MaxScroll rail = dragScroll;
+        if (rail != null) {
+            // Apply the old offset before the first frame. Posting it made the
+            // rail visibly jump back to the top for one frame after every
+            // toggle or drag.
+            rail.scrollTo(0, scrollY);
+            rail.getViewTreeObserver().addOnPreDrawListener(
+                    new ViewTreeObserver.OnPreDrawListener() {
+                public boolean onPreDraw() {
+                    if (rail.getViewTreeObserver().isAlive()) {
+                        rail.getViewTreeObserver().removeOnPreDrawListener(this);
+                    }
+                    rail.scrollTo(0, scrollY);
+                    return true;
                 }
             });
         }
@@ -1741,10 +1751,10 @@ public class SidebarService extends Service {
 
         @Override
         public boolean onInterceptTouchEvent(MotionEvent e) {
-            // The dock column must never steal a gesture that began on the
-            // editor list: that list scrolls on its own, including at its
-            // top and bottom edges.
-            if (this == dockScroll && editorOwnsGesture(e)) return false;
+            // The dock column must never steal a gesture that began on one
+            // of its inner lists (the editor list or the menu rail): those
+            // scroll on their own, including at their top and bottom edges.
+            if (this == dockScroll && innerOwnsGesture(e)) return false;
             trackNestedScroll(e);
             return super.onInterceptTouchEvent(e);
         }
@@ -2078,17 +2088,20 @@ public class SidebarService extends Service {
         for (int i = 0; i < count; i++) {
             View c = col.getChildAt(i);
             if (c == dragView) continue;
+            float next;
             if (!scrollable) {
-                c.setAlpha(1f);
-                continue;
+                next = 1f;
+            } else {
+                float center = c.getTop() + c.getHeight() / 2f - scroll;
+                float topF = hasTop
+                        ? Math.max(0f, Math.min(1f, center / zone)) : 1f;
+                float bottomF = hasBottom
+                        ? Math.max(0f, Math.min(1f, (track - center) / zone)) : 1f;
+                next = min + (1f - min) * Math.min(topF, bottomF);
             }
-            float center = c.getTop() + c.getHeight() / 2f - scroll;
-            float topF = hasTop
-                    ? Math.max(0f, Math.min(1f, center / zone)) : 1f;
-            float bottomF = hasBottom
-                    ? Math.max(0f, Math.min(1f, (track - center) / zone)) : 1f;
-            float a = Math.min(topF, bottomF);
-            c.setAlpha(min + (1f - min) * a);
+            // setAlpha invalidates the row; skip values that are visually the
+            // same so a slow scroll does not redraw the whole rail every frame.
+            if (Math.abs(c.getAlpha() - next) > 0.01f) c.setAlpha(next);
         }
     }
 
@@ -4055,8 +4068,13 @@ public class SidebarService extends Service {
 
         // The full order includes tools that are switched off, so an off tool
         // keeps its place and comes back there when it is switched on again.
-        for (String id : Side.order(this)) {
-            LinearLayout row = editorRow(id, editorLabelOf(id));
+        // Read the active and disabled sets once instead of once per row.
+        List<String> order = Side.order(this);
+        List<String> active = Side.items(this, order);
+        List<String> off = Modules.disabled(this);
+        for (String id : order) {
+            LinearLayout row = editorRow(id, editorLabelOf(id),
+                    active.contains(id), Modules.enabledIn(id, off));
             row.setTag(id);
             editorList.addView(row);
             editorRows.add(row);
@@ -4113,12 +4131,8 @@ public class SidebarService extends Service {
     }
 
     /** A toggle row that updates itself in place, no rebuild. */
-    private LinearLayout editorRow(final String id, String label) {
-        final boolean on = Side.has(this, id);
-        // A module switched off in "Tính năng & dữ liệu" cannot be used from
-        // the dock, so its row explains why and stays locked here.
-        final boolean available = Modules.enabled(this, id);
-
+    private LinearLayout editorRow(final String id, String label,
+            final boolean on, final boolean available) {
         final LinearLayout row = Ui.row(this);
         row.setBackground(Ui.inner(ITEM_BG_SOFT, this));
         row.setMinimumHeight(Math.max(dp(48), Theme.touch(this) - dp(4)));
@@ -4232,24 +4246,27 @@ public class SidebarService extends Service {
     }
 
     /**
-     * True while a gesture that started inside the framed editor list is
-     * active. The dock column checks this before it tries to scroll, so the
-     * list and the tab column never move together.
+     * True while a gesture that started inside the editor list or the menu
+     * rail is active. The dock column checks this before it tries to scroll,
+     * so an inner list and the tab column never move together.
      */
-    private boolean editorOwnsGesture(MotionEvent e) {
+    private boolean innerOwnsGesture(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
-            editorGesture = false;
-            if (editorScroll != null && editorScroll.getVisibility() == View.VISIBLE
-                    && editorScroll.getHeight() > 0) {
-                int[] loc = new int[2];
-                editorScroll.getLocationOnScreen(loc);
-                float x = e.getRawX();
-                float y = e.getRawY();
-                editorGesture = x >= loc[0] && x <= loc[0] + editorScroll.getWidth()
-                        && y >= loc[1] && y <= loc[1] + editorScroll.getHeight();
-            }
+            innerGesture = hits(e, editorScroll) || hits(e, dragScroll);
         }
-        return editorGesture;
+        return innerGesture;
+    }
+
+    private boolean hits(MotionEvent e, View v) {
+        if (v == null || v.getVisibility() != View.VISIBLE || v.getHeight() <= 0) {
+            return false;
+        }
+        int[] loc = new int[2];
+        v.getLocationOnScreen(loc);
+        float x = e.getRawX();
+        float y = e.getRawY();
+        return x >= loc[0] && x <= loc[0] + v.getWidth()
+                && y >= loc[1] && y <= loc[1] + v.getHeight();
     }
 
     private void startEditorDrag(LinearLayout row, float rawY) {

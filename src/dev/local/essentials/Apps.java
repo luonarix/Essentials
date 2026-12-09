@@ -8,9 +8,11 @@ import android.graphics.drawable.Drawable;
 
 import java.text.Collator;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /** Installed app list, shared by the sidebar picker. */
@@ -29,6 +31,12 @@ final class Apps {
     }
 
     private Apps() {}
+
+    // The rail and the editor ask for the same labels and icons on every
+    // rebuild. Re-reading them from PackageManager each time is slow enough to
+    // show as a hitch, so keep the last good values per package.
+    private static final Map<String, Drawable> ICONS = new HashMap<>();
+    private static final Map<String, String> LABELS = new HashMap<>();
 
     static List<App> load(Context c) {
         List<App> out = new ArrayList<>();
@@ -51,7 +59,8 @@ final class Apps {
             } catch (Exception e) {
                 icon = null;
             }
-            out.add(new App(String.valueOf(ri.loadLabel(pm)), pkg, icon));
+            String label = String.valueOf(ri.loadLabel(pm));
+            out.add(new App(label, pkg, icon));
         }
         final Collator collator = Collator.getInstance(new Locale("vi", "VN"));
         collator.setStrength(Collator.PRIMARY);
@@ -64,17 +73,25 @@ final class Apps {
     }
 
     static Drawable iconOf(Context c, String pkg) {
+        Drawable cached = ICONS.get(pkg);
+        if (cached != null) return cached;
         try {
-            return c.getPackageManager().getApplicationIcon(pkg);
+            Drawable icon = c.getPackageManager().getApplicationIcon(pkg);
+            if (icon != null) ICONS.put(pkg, icon);
+            return icon;
         } catch (Exception e) {
             return null;
         }
     }
 
     static String labelOf(Context c, String pkg) {
+        String cached = LABELS.get(pkg);
+        if (cached != null) return cached;
         try {
             PackageManager pm = c.getPackageManager();
-            return String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)));
+            String label = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)));
+            LABELS.put(pkg, label);
+            return label;
         } catch (Exception e) {
             return pkg;
         }

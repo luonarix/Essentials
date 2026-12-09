@@ -169,19 +169,33 @@ final class Modules {
      */
     static List<String> menuItems(Context c) {
         List<String> pinned = list(c, KEY_PINNED);
+        List<String> off = list(c, KEY_DISABLED);
+        List<String> items = Side.items(c);
         List<String> out = new ArrayList<>();
         for (String id : pinned) {
-            if (enabled(c, id) && Side.has(c, id) && !out.contains(id)) out.add(id);
+            if (enabledIn(id, off) && items.contains(id) && !out.contains(id)) {
+                out.add(id);
+            }
         }
-        for (String id : Side.items(c)) {
-            if (!enabled(c, id) || out.contains(id)) continue;
+        for (String id : items) {
+            if (!enabledIn(id, off) || out.contains(id)) continue;
             out.add(id);
         }
         // Pinned entries whose id was removed from the sidebar are still shown,
         // otherwise pinning would silently do nothing.
         for (String id : pinned) {
-            if (enabled(c, id) && !out.contains(id)) out.add(id);
+            if (enabledIn(id, off) && !out.contains(id)) out.add(id);
         }
         return out;
+    }
+
+    /** The disabled set, so callers building a long list can read it once. */
+    static List<String> disabled(Context c) {
+        return list(c, KEY_DISABLED);
+    }
+
+    static boolean enabledIn(String id, List<String> off) {
+        if ("#menu".equals(id) || id != null && id.startsWith("app:")) return true;
+        return !off.contains(id);
     }
 }

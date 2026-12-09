@@ -152,9 +152,14 @@ final class Side {
 
     /** Tools that are switched on, in editor order. */
     static List<String> items(Context c) {
+        return items(c, order(c));
+    }
+
+    /** Same, when the caller already read the full order. */
+    static List<String> items(Context c, List<String> order) {
         List<String> active = rawItems(c);
         List<String> out = new ArrayList<>();
-        for (String id : order(c)) {
+        for (String id : order) {
             if (active.contains(id)) out.add(id);
         }
         for (String id : active) {
