@@ -13,7 +13,7 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 
 - **Tác giả:** Nguyễn Nhật Minh Hoàng
 - **Nền tảng:** Android 7.0 (API 24) trở lên
-- **Phiên bản:** 1.5.1 — 27 công cụ, đánh số lại từ dòng 9.x (bản 10.0 cũ nay là 1.0.0)
+- **Phiên bản:** 1.5.2 — 27 công cụ, đánh số lại từ dòng 9.x (bản 10.0 cũ nay là 1.0.0)
 
 ---
 
@@ -132,6 +132,21 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
 - **Khung chọn vùng full màn hình**: ẩn thanh thông báo và thanh điều hướng
   trong lúc chọn, ảnh giữ đúng tỉ lệ (không còn bị xẹp), và vùng lưu khớp chính
   xác với khung đang nhìn.
+
+### Bản 1.5.2
+
+- **Danh sách công cụ trong tab Sửa thanh bên cuộn được trở lại**: danh sách
+  được đo đủ chiều cao nội dung trước khi thu khung, nên không còn bị kẹt khi
+  có nhiều công cụ.
+- **Tách hẳn hai vùng cuộn**: tiêu đề, dòng gợi ý và hai nút thuộc khung ngoài;
+  danh sách công cụ là một khung cuộn riêng. Vuốt danh sách không kéo theo cột
+  tab, còn vuốt vùng ngoài vẫn cuộn được cột tab.
+- **Thanh menu bên mượt hơn**: tên và icon ứng dụng được lưu lại thay vì đọc
+  lại mỗi lần dựng menu; dữ liệu bật/tắt và danh sách module bị ẩn chỉ đọc một
+  lần. Vuốt bắt đầu trên thanh menu không còn bị cột tab tranh cử chỉ, và vị trí
+  cuộn được giữ nguyên trước frame đầu sau khi menu cập nhật.
+- **Bớt vẽ lại thừa**: độ mờ các nút gần mép chỉ được cập nhật khi thực sự thay
+  đổi, giảm giật khi lướt menu.
 
 ### Bản 1.5.1
 
