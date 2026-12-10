@@ -147,6 +147,12 @@ viết bằng Java thuần trên SDK — không Gradle, không thư viện ngoà
   cuộn được giữ nguyên trước frame đầu sau khi menu cập nhật.
 - **Bớt vẽ lại thừa**: độ mờ các nút gần mép chỉ được cập nhật khi thực sự thay
   đổi, giảm giật khi lướt menu.
+- **Tab mở ra kiểu bung lớp, đóng lại kiểu gấp lớp**: tab mới trượt nhẹ vào,
+  bung dần từ mép trên xuống hết chiều cao; khi đóng, tab gấp ngược về mép trên
+  và các tab phía dưới trượt lên theo, không còn biến mất đột ngột.
+- **Cập nhật đè được bản thử nghiệm**: mã phiên bản của bản phát hành được nâng
+  cao hơn các bản build thử trước đó, tránh bị hệ thống báo gói không hợp lệ do
+  hạ phiên bản.
 
 ### Bản 1.5.1
 

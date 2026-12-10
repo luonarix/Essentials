@@ -196,6 +196,7 @@ public class SidebarService extends Service {
     private int editorDragScrollStart;
     private float editorDragDownRaw;
     private boolean innerGesture;
+    private final Map<View, ValueAnimator> tabUnfolds = new HashMap<>();
 
     private static final String TAB_NOTES = "notes";
     private static final String TAB_NOTEDETAIL = "notedetail";
@@ -1502,10 +1503,17 @@ public class SidebarService extends Service {
             card.setBackground(Ui.bg(GLASS, Theme.groupOutline(tabGroup), this,
                     Ui.RADIUS_CARD, 1f));
         }
+        // Measure the card before it is in the column, so the unfold can
+        // animate its real height instead of guessing.
+        card.measure(View.MeasureSpec.makeMeasureSpec(dockTabWidth(),
+                        View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        final int fullHeight = Math.max(0, card.getMeasuredHeight());
+
         card.setAlpha(0f);
-        card.setTranslationX(dp(-22));
-        card.setScaleX(0.96f);
-        card.setScaleY(0.96f);
+        card.setTranslationX(dp(-18));
+        card.setScaleX(0.98f);
+        p.height = fullHeight > 0 ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
         dockTabs.addView(card, p);
         tabViews.put(key, card);
         dockScroll.setVisibility(View.VISIBLE);
@@ -1514,39 +1522,86 @@ public class SidebarService extends Service {
 
         FrameMeter.begin(this, "tab_open");
         Ui.hw(card);
-        card.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f)
-                .setDuration(anim(TAB_ANIM_MS))
-                .setInterpolator(Motion.spring(Motion.DAMPING_PANEL, TAB_ANIM_MS))
-                .withEndAction(new Runnable() {
-                    public void run() {
-                        Ui.sw(card);
-                        FrameMeter.end("tab_open");
-                    }
-                })
-                .start();
+        if (fullHeight > 0) {
+            unfoldTab(card, p, fullHeight);
+        } else {
+            card.animate().alpha(1f).translationX(0f).scaleX(1f)
+                    .setDuration(anim(TAB_ANIM_MS))
+                    .setInterpolator(Motion.spring(Motion.DAMPING_PANEL, TAB_ANIM_MS))
+                    .withEndAction(new Runnable() {
+                        public void run() {
+                            Ui.sw(card);
+                            FrameMeter.end("tab_open");
+                            scrollTabIntoView(card);
+                        }
+                    })
+                    .start();
+        }
 
         // Tabs with text fields need a focusable window before the first tap,
         // otherwise the IME never appears inside the overlay.
         setDockFocusable(needsKeyboard());
+    }
 
-        // Show the new card from its own top edge. A tall card keeps its top
-        // visible and the rest is reached by scrolling the dock; a short card
-        // is brought fully into view. The dock never jumps to its very bottom.
-        card.post(new Runnable() {
-            public void run() {
-                if (dockScroll == null || dockTabs == null) return;
-                int top = card.getTop();
-                int bottom = card.getBottom();
-                int viewport = dockScroll.getHeight();
-                int current = dockScroll.getScrollY();
-                if (bottom <= top || viewport <= 0) return;
-                if (top >= current && bottom <= current + viewport) return;
-                // Keep the top edge reachable and only ever scroll as far as
-                // the card's own bottom needs; never past its title.
-                int target = Math.min(top, Math.max(0, bottom - viewport));
-                dockScroll.smoothScrollTo(0, Math.max(0, target));
+    /** Unfolds a new tab from zero height, then brings its top into view. */
+    private void unfoldTab(final View card, final LinearLayout.LayoutParams lp,
+                           final int fullHeight) {
+        ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
+        tabUnfolds.put(card, a);
+        a.setDuration(anim(TAB_ANIM_MS));
+        a.setInterpolator(Motion.spring(Motion.DAMPING_PANEL, TAB_ANIM_MS));
+        a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(ValueAnimator va) {
+                float t = va.getAnimatedFraction();
+                lp.height = Math.max(0, Math.round(fullHeight * t));
+                card.setLayoutParams(lp);
+                card.setAlpha(t);
+                card.setTranslationX(dp(-18) * (1f - t));
+                card.setScaleX(0.98f + 0.02f * t);
             }
         });
+        a.addListener(new AnimatorListenerAdapter() {
+            private boolean canceled;
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                canceled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                tabUnfolds.remove(card);
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                card.setLayoutParams(lp);
+                card.setAlpha(1f);
+                card.setTranslationX(0f);
+                card.setScaleX(1f);
+                Ui.sw(card);
+                FrameMeter.end("tab_open");
+                if (!canceled) {
+                    card.post(new Runnable() {
+                        public void run() {
+                            scrollTabIntoView(card);
+                        }
+                    });
+                }
+            }
+        });
+        a.start();
+    }
+
+    /** Shows a tab from its own top edge without jumping to the dock bottom. */
+    private void scrollTabIntoView(final View card) {
+        if (dockScroll == null || dockTabs == null
+                || card.getParent() != dockTabs) return;
+        int top = card.getTop();
+        int bottom = card.getBottom();
+        int viewport = dockScroll.getHeight();
+        int current = dockScroll.getScrollY();
+        if (bottom <= top || viewport <= 0) return;
+        if (top >= current && bottom <= current + viewport) return;
+        int target = Math.min(top, Math.max(0, bottom - viewport));
+        dockScroll.smoothScrollTo(0, Math.max(0, target));
     }
 
     private void closeTab(String key) {
@@ -1565,44 +1620,79 @@ public class SidebarService extends Service {
         final boolean lastTab = tabViews.isEmpty();
         if (dockTabs != null) {
             final ViewGroup parent = dockTabs;
+            ValueAnimator unfolding = tabUnfolds.remove(card);
+            if (unfolding != null) unfolding.cancel();
             card.animate().cancel();
             card.setAlpha(1f);
             card.setTranslationX(0f);
 
             final int index = parent.indexOfChild(card);
-            final List<View> below = new ArrayList<>();
-            final List<Integer> oldTops = new ArrayList<>();
-            if (index >= 0) {
-                for (int i = index + 1; i < parent.getChildCount(); i++) {
-                    View v = parent.getChildAt(i);
-                    below.add(v);
-                    oldTops.add(v.getTop());
-                }
-            }
-
-            // Exit with transforms only: no layout parameter changes per frame.
-            Ui.hw(card);
-            card.animate().alpha(0f)
-                    .translationX(-dp(16))
-                    .scaleX(0.98f)
-                    .scaleY(0.98f)
-                    .setDuration(anim(Ui.MOTION_FAST))
-                    .setInterpolator(Ui.standard())
-                    .withEndAction(new Runnable() {
-                        public void run() {
-                            Ui.sw(card);
-                            parent.removeView(card);
-                            // FLIP: the column has already been re-laid out,
-                            // so each survivor starts at its old offset and
-                            // springs back to zero.
-                            flipUp(parent, below, oldTops);
-                            if (lastTab && tabViews.isEmpty() && dockScroll != null) {
-                                dockScroll.setVisibility(View.GONE);
-                                bumpAutoHide();
-                            }
+            final int startHeight = Math.max(card.getHeight(), card.getMeasuredHeight());
+            if (index >= 0 && startHeight > 0
+                    && card.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+                // Fold the card back into its own top edge. The shrinking
+                // layout height also slides the tabs below up smoothly.
+                final LinearLayout.LayoutParams lp =
+                        (LinearLayout.LayoutParams) card.getLayoutParams();
+                lp.height = startHeight;
+                card.setLayoutParams(lp);
+                card.setAlpha(1f);
+                Ui.hw(card);
+                ValueAnimator fold = ValueAnimator.ofFloat(1f, 0f);
+                fold.setDuration(anim(TAB_ANIM_MS));
+                fold.setInterpolator(Ui.standard());
+                fold.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                    public void onAnimationUpdate(ValueAnimator va) {
+                        float t = va.getAnimatedFraction();
+                        lp.height = Math.max(0, Math.round(startHeight * (1f - t)));
+                        card.setLayoutParams(lp);
+                        card.setAlpha(1f - t);
+                        card.setTranslationX(dp(-16) * t);
+                        card.setScaleX(1f - 0.02f * t);
+                    }
+                });
+                fold.addListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        Ui.sw(card);
+                        parent.removeView(card);
+                        if (lastTab && tabViews.isEmpty() && dockScroll != null) {
+                            dockScroll.setVisibility(View.GONE);
+                            bumpAutoHide();
                         }
-                    })
-                    .start();
+                    }
+                });
+                fold.start();
+            } else {
+                final List<View> below = new ArrayList<>();
+                final List<Integer> oldTops = new ArrayList<>();
+                if (index >= 0) {
+                    for (int i = index + 1; i < parent.getChildCount(); i++) {
+                        View v = parent.getChildAt(i);
+                        below.add(v);
+                        oldTops.add(v.getTop());
+                    }
+                }
+                Ui.hw(card);
+                card.animate().alpha(0f)
+                        .translationX(-dp(16))
+                        .scaleX(0.98f)
+                        .scaleY(0.98f)
+                        .setDuration(anim(Ui.MOTION_FAST))
+                        .setInterpolator(Ui.standard())
+                        .withEndAction(new Runnable() {
+                            public void run() {
+                                Ui.sw(card);
+                                parent.removeView(card);
+                                flipUp(parent, below, oldTops);
+                                if (lastTab && tabViews.isEmpty() && dockScroll != null) {
+                                    dockScroll.setVisibility(View.GONE);
+                                    bumpAutoHide();
+                                }
+                            }
+                        })
+                        .start();
+            }
         } else if (lastTab && dockScroll != null) {
             dockScroll.setVisibility(View.GONE);
             bumpAutoHide();
