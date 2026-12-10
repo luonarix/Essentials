@@ -18,7 +18,9 @@ mkdir -p build/res build/classes build/dex build/gen keys
 # Override VERSION_NAME / VERSION_CODE / APKNAME from the environment for a
 # throwaway build without touching the release numbers.
 VERSION_NAME="${VERSION_NAME:-1.5.2}"
-VERSION_CODE="${VERSION_CODE:-1057}"
+# versionCode = major*1000 + minor*100 + patch (1.5.2 -> 1502), so releases
+# stay ordered and above the old 1053-1056 test builds.
+VERSION_CODE="${VERSION_CODE:-1502}"
 OUTDIR="${OUTDIR:-/storage/emulated/0/Download/Essentials}"
 APKNAME="${APKNAME:-Essentials_v${VERSION_NAME}.apk}"
 
